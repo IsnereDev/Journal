@@ -1,7 +1,16 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 
 function uniqueName(prefix: string, project: string): string {
   return `${prefix} ${project} ${Date.now().toString(36)}`;
+}
+
+async function createHabit(page: Page, name: string) {
+  await expect(async () => {
+    await page.getByRole("button", { name: "Nuevo hábito" }).click();
+    await expect(page.getByRole("dialog")).toBeVisible({ timeout: 2000 });
+  }).toPass();
+  await page.getByLabel("Nombre").fill(name);
+  await page.getByRole("button", { name: "Crear hábito" }).click();
 }
 
 test("create a habit, mark it today and see the progress change", async ({
@@ -10,9 +19,7 @@ test("create a habit, mark it today and see the progress change", async ({
   const name = uniqueName("Vitamina", testInfo.project.name);
 
   await page.goto("/habitos");
-  await page.getByRole("button", { name: "Nuevo hábito" }).click();
-  await page.getByLabel("Nombre").fill(name);
-  await page.getByRole("button", { name: "Crear hábito" }).click();
+  await createHabit(page, name);
 
   const today = page.locator('[aria-current="date"]:visible');
   const check = today.getByRole("checkbox", { name: new RegExp(name) });
@@ -34,9 +41,7 @@ test("future days cannot be marked", async ({ page }, testInfo) => {
   const name = uniqueName("Francés", testInfo.project.name);
 
   await page.goto("/habitos");
-  await page.getByRole("button", { name: "Nuevo hábito" }).click();
-  await page.getByLabel("Nombre").fill(name);
-  await page.getByRole("button", { name: "Crear hábito" }).click();
+  await createHabit(page, name);
   await expect(
     page.getByRole("checkbox", { name: new RegExp(name) }).first(),
   ).toBeVisible();
@@ -57,9 +62,7 @@ test("an archived habit leaves the current week", async ({
   const name = uniqueName("Creatina", testInfo.project.name);
 
   await page.goto("/habitos");
-  await page.getByRole("button", { name: "Nuevo hábito" }).click();
-  await page.getByLabel("Nombre").fill(name);
-  await page.getByRole("button", { name: "Crear hábito" }).click();
+  await createHabit(page, name);
   await expect(
     page.getByRole("checkbox", { name: new RegExp(name) }).first(),
   ).toBeVisible();
