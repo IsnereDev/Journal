@@ -103,3 +103,24 @@ test("the app can be installed on the home screen", async ({ page }) => {
   expect(data.start_url).toBe("/hoy");
   expect(icon.headers()["content-type"]).toContain("image/png");
 });
+
+test("the health check reports the database is reachable", async ({ page }) => {
+  const response = await page.request.get("/api/health");
+
+  expect(response.status()).toBe(200);
+  expect(await response.json()).toEqual({ status: "ok" });
+});
+
+test("a notice appears while the device is offline", async ({
+  page,
+  context,
+}) => {
+  await page.goto("/hoy");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+
+  await context.setOffline(true);
+  await expect(page.getByText(/Sin conexión/)).toBeVisible();
+
+  await context.setOffline(false);
+  await expect(page.getByText(/Sin conexión/)).toBeHidden();
+});

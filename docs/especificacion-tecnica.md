@@ -679,7 +679,7 @@ La fase local usa solo la primera y la segunda fila. Vercel y Neon se configuran
 
 - **Errores:** registros estructurados (JSON) en el servidor, visibles en Vercel. Nunca incluyen contraseñas, *tokens* ni contenido del diario.
 - **Rendimiento:** Vercel Speed Insights (se conecta en la fase de despliegue).
-- **Salud:** una ruta `/api/health` que confirma conexión con la base (pendiente, fase de despliegue).
+- **Salud:** la ruta `/api/health` confirma la conexión con la base.
 - No se agrega un servicio externo de monitoreo de errores en la versión 1; se evalúa si los registros de Vercel no alcanzan.
 
 ---
@@ -694,12 +694,12 @@ Cada fase termina con todo en verde y utilizable.
 | **1. Hábitos: semana** | Crear, editar, archivar y ordenar hábitos; vista semanal; navegación entre semanas | Hecha |
 | **2. Hábitos: reportes** | Reporte mensual y anual, semáforo, mapa de calor, imagen descargable | Hecha |
 | **3. Calendario: actividades** | Actividades únicas, importancia, subtareas, "Sin fecha", "Atrasadas", arrastrar y soltar | Hecha |
-| **4. Calendario: recurrencia** | Series, ocurrencias virtuales, "solo esta / esta y las siguientes" | Hecha; falta la vista mensual |
+| **4. Calendario: recurrencia** | Series, ocurrencias virtuales, "solo esta / esta y las siguientes", vista mensual | Hecha |
 | **5. Idiomas** | Cursos, carga de clases, visor aislado, sesiones, racha, vínculo con hábito | Hecha |
 | **6. Hoy y exportación** | Pantalla de inicio, exportar datos, instalación como PWA | Hecha; la exportación es solo JSON |
 | **7. Despliegue** | Vercel, Neon, respaldos, prueba de restauración, cabeceras verificadas en producción | Pendiente |
 
-**Pendiente dentro de la versión 1:** vista mensual del calendario, exportación en CSV, código QR para la aplicación autenticadora, pantalla de sesiones abiertas, aviso sin conexión, medición de rendimiento con Lighthouse y ruta de salud.
+**Pendiente dentro de la versión 1:** exportación en CSV, código QR para la aplicación autenticadora, pantalla de sesiones abiertas y medición de rendimiento con Lighthouse.
 
 ---
 

@@ -89,4 +89,4 @@ SCREENSHOT_DIR=./capturas pnpm exec playwright test zz-screenshots
 
 ## Estado
 
-Funcional en local. Pendiente de la primera versión: vista mensual del calendario, exportación en CSV, código QR para la aplicación autenticadora y el despliegue (Vercel, Neon y respaldos).
+Funcional en local. Pendiente de la primera versión: exportación en CSV, código QR para la aplicación autenticadora y el despliegue (Vercel, Neon y respaldos).

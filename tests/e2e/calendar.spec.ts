@@ -198,3 +198,23 @@ test("a card can be dragged to another day", async ({ page }, testInfo) => {
   await page.reload();
   await expect(card(otherDays.last(), title)).toBeVisible();
 });
+
+test("the month view shows each day's activities and links to its week", async ({
+  page,
+}, testInfo) => {
+  const title = unique("Mensual", testInfo.project.name);
+
+  await page.goto("/calendario");
+  await quickAddToday(page, title);
+
+  await page.getByRole("link", { name: "Ver mes" }).click();
+  await expect(page).toHaveURL(/\/calendario\/mes/);
+  const today = page.locator('li[aria-current="date"]');
+  await expect(today.getByRole("link")).toHaveAccessibleName(
+    /: [1-9]\d* actividad/,
+  );
+
+  await today.getByRole("link").click();
+  await expect(page).toHaveURL(/\/calendario\?semana=/);
+  await expect(card(todayColumn(page), title)).toBeVisible();
+});

@@ -47,6 +47,12 @@
 | 22 | **Dado** una tarjeta, **cuando** la arrastro a otro día, **entonces** cambia de fecha. | U `board-state`, E `calendar` (escritorio) |
 | 23 | **Dado** un día, **cuando** reordeno sus tarjetas, **entonces** el orden se guarda, y las que agregue después van al final. | U `calendar-week`, U `board-state`, I `use-cases.int` |
 
+### Vista mensual
+
+| # | Criterio | Prueba |
+|---|---|---|
+| 24 | **Dado** un mes, **cuando** lo abro, **entonces** veo cada día con sus actividades y puedo ir a la semana de cualquier día. Es solo de consulta. | E `calendar` |
+
 ## Supuestos
 
 - Completar una actividad sin fecha le pone la fecha de hoy.
@@ -55,6 +61,5 @@
 
 ## Pendiente
 
-- Vista mensual de consulta.
 - Convertir una actividad única en recurrente al editarla (hoy se crea una nueva).
 - Prueba automatizada de arrastrar en pantalla táctil (se prueba a mano en el iPhone).

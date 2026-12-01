@@ -6,7 +6,7 @@ Cada carpeta describe una funcionalidad con criterios de aceptación en formato 
 |---|---|---|
 | [001](001-identidad/spec.md) | Cuenta, ingreso y seguridad | Implementada |
 | [002](002-habitos/spec.md) | Hábitos: semana y reportes | Implementada |
-| [003](003-calendario/spec.md) | Calendario semanal | Implementada, sin vista mensual |
+| [003](003-calendario/spec.md) | Calendario semanal y mensual | Implementada |
 | [004](004-idiomas/spec.md) | Idiomas: clases y racha | Implementada, carga manual |
 | [005](005-hoy-y-datos/spec.md) | Pantalla Hoy, exportación e instalación | Implementada, exportación solo JSON |
 

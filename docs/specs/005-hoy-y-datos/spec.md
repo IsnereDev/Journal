@@ -12,6 +12,8 @@
 | 4 | **Dado** mis datos, **cuando** exporto, **entonces** descargo un archivo con todo lo que guardé: hábitos, calendario e idiomas. | I `export.int`, E `reports-and-security` |
 | 5 | **Dado** otro usuario, **cuando** exporta, **entonces** su archivo no contiene nada mío. | I `export.int` |
 | 6 | **Dado** un celular, **cuando** agrego la aplicación a la pantalla de inicio, **entonces** se abre a pantalla completa y arranca en "Hoy". | E `reports-and-security` (manifiesto e íconos) |
+| 8 | **Dado** que me quedo sin conexión, **cuando** estoy en la aplicación, **entonces** veo un aviso de que los cambios no se guardan. | E `reports-and-security` |
+| 9 | **Dado** el servidor, **cuando** se consulta `/api/health`, **entonces** responde si la base de datos está disponible. | E `reports-and-security` |
 | 7 | **Dado** que viajo a otra zona horaria, **cuando** abro la aplicación, **entonces** "hoy" es el día del lugar donde estoy. | U `local-date` |
 
 ## Supuestos
@@ -22,4 +24,3 @@
 ## Pendiente
 
 - Exportación en CSV por entidad, para abrir en una hoja de cálculo.
-- Aviso visible cuando no hay conexión.
