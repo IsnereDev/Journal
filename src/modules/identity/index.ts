@@ -33,6 +33,7 @@ export const HOME_PATH = "/hoy";
 export const TIME_ZONE_COOKIE = "tz";
 
 const FALLBACK_TIME_ZONE = "UTC";
+const FRESH_SESSION_MS = 10 * 60 * 1000;
 const DEFAULT_THRESHOLDS: ReportThresholds = { green: 80, yellow: 50 };
 
 export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
@@ -47,6 +48,15 @@ export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
     twoFactorEnabled: session.user.twoFactorEnabled === true,
   };
 });
+
+export async function isSessionFresh(): Promise<boolean> {
+  const session = await auth.api.getSession({ headers: await headers() });
+  if (!session) {
+    return false;
+  }
+  const ageInMs = Date.now() - new Date(session.session.createdAt).getTime();
+  return ageInMs <= FRESH_SESSION_MS;
+}
 
 export async function ownerExists(): Promise<boolean> {
   return (await countUsers()) > 0;
