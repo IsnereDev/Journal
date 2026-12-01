@@ -195,7 +195,7 @@ export function ActivityCardView({
     <article
       aria-label={item.title}
       className={cn(
-        "group/card relative rounded-xl border border-l-4 bg-card p-3 text-left shadow-sm transition-shadow",
+        "rounded-xl border border-l-4 bg-card p-2.5 text-left shadow-sm transition-shadow",
         item.importance
           ? IMPORTANCE_BORDER[item.importance]
           : "border-l-border",
@@ -203,7 +203,7 @@ export function ActivityCardView({
         item.completed && "opacity-70",
       )}
     >
-      <div className="flex items-start gap-2.5">
+      <div className="flex items-start gap-2">
         <span className="mt-0.5">
           <RoundCheck
             checked={item.completed}
@@ -211,60 +211,61 @@ export function ActivityCardView({
             onToggle={() => handlers.onToggle(item)}
           />
         </span>
-        <div className="min-w-0 flex-1">
-          <p
-            className={cn(
-              "text-sm leading-snug font-medium break-words",
-              item.completed && "text-muted-foreground line-through",
-            )}
-          >
-            {item.icon ? <span aria-hidden>{item.icon} </span> : null}
-            {item.title}
-          </p>
-          <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground empty:hidden">
-            {time ? <span>{time}</span> : null}
-            {item.importance ? (
-              <span className="sr-only">
-                Importancia: {IMPORTANCE_LABEL[item.importance]}
-              </span>
-            ) : null}
-            {item.isRecurring ? (
-              <RepeatIcon className="size-3" aria-label="Se repite" />
-            ) : null}
-            {overdue && item.date ? (
-              <span className="text-status-attention">
-                Desde {shortWeekday(item.date).toLowerCase()}{" "}
-                {dayAndMonth(item.date)}
-              </span>
-            ) : null}
-            {hasSubtasks ? (
-              <button
-                type="button"
-                aria-expanded={expanded}
-                onClick={() => setExpanded((open) => !open)}
-                className="-my-1 flex items-center gap-0.5 rounded py-1 tabular-nums outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
-              >
-                {doneSubtasks}/{item.subtasks.length}
-                <ChevronDownIcon
-                  className={cn(
-                    "size-3.5 transition-transform",
-                    expanded && "rotate-180",
-                  )}
-                  aria-hidden
-                />
-                <span className="sr-only">subtareas</span>
-              </button>
-            ) : null}
-          </p>
-        </div>
-        <div className="-mt-1 -mr-1.5 flex items-center md:absolute md:top-1.5 md:right-1.5 md:m-0 md:rounded-lg md:bg-card md:opacity-0 md:shadow-sm md:transition-opacity md:group-hover/card:opacity-100 md:focus-within:opacity-100 md:has-[[data-state=open]]:opacity-100">
+        <p
+          className={cn(
+            "min-w-0 flex-1 text-sm leading-snug font-medium [overflow-wrap:anywhere]",
+            item.completed && "text-muted-foreground line-through",
+          )}
+        >
+          {item.icon ? <span aria-hidden>{item.icon} </span> : null}
+          {item.title}
+        </p>
+      </div>
+
+      <div className="mt-0.5 flex items-center justify-between gap-1 pl-7">
+        <p className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
+          {time ? <span>{time}</span> : null}
+          {item.importance ? (
+            <span className="sr-only">
+              Importancia: {IMPORTANCE_LABEL[item.importance]}
+            </span>
+          ) : null}
+          {item.isRecurring ? (
+            <RepeatIcon className="size-3" aria-label="Se repite" />
+          ) : null}
+          {overdue && item.date ? (
+            <span className="text-status-attention">
+              Desde {shortWeekday(item.date).toLowerCase()}{" "}
+              {dayAndMonth(item.date)}
+            </span>
+          ) : null}
+          {hasSubtasks ? (
+            <button
+              type="button"
+              aria-expanded={expanded}
+              onClick={() => setExpanded((open) => !open)}
+              className="-my-1 flex items-center gap-0.5 rounded py-1 tabular-nums outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
+            >
+              {doneSubtasks}/{item.subtasks.length}
+              <ChevronDownIcon
+                className={cn(
+                  "size-3.5 transition-transform",
+                  expanded && "rotate-180",
+                )}
+                aria-hidden
+              />
+              <span className="sr-only">subtareas</span>
+            </button>
+          ) : null}
+        </p>
+        <div className="-mr-1 -mb-1 flex shrink-0 items-center">
           {dragHandle}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button
                 variant="ghost"
                 size="icon"
-                className="size-8"
+                className="size-7 text-muted-foreground"
                 aria-label={`Opciones de ${item.title}`}
               >
                 <MoreHorizontalIcon />
@@ -333,7 +334,7 @@ export function SortableActivityCard({
             ref={setActivatorNodeRef}
             {...attributes}
             aria-label={`Mover ${item.title}`}
-            className="hidden size-8 cursor-grab items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50 md:flex"
+            className="sr-only cursor-grab items-center justify-center rounded-md text-muted-foreground outline-none focus-visible:not-sr-only focus-visible:flex focus-visible:size-7 focus-visible:ring-[3px] focus-visible:ring-ring/50"
           >
             <GripVerticalIcon className="size-4" aria-hidden />
           </button>

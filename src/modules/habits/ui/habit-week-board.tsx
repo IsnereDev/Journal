@@ -1,6 +1,6 @@
 "use client";
 
-import { useOptimistic, useTransition } from "react";
+import { useEffect, useOptimistic, useRef, useTransition } from "react";
 import {
   dayAndMonth,
   shortWeekday,
@@ -98,6 +98,14 @@ function PercentBadge({ day }: { day: HabitWeekDay }) {
 export function HabitWeekBoard({ week }: { week: HabitWeek }) {
   const [optimisticWeek, addToggle] = useOptimistic(week, applyToggle);
   const [, startTransition] = useTransition();
+  const todayCard = useRef<HTMLLIElement | null>(null);
+
+  useEffect(() => {
+    const card = todayCard.current;
+    if (card && card.offsetParent !== null) {
+      card.scrollIntoView({ block: "center" });
+    }
+  }, []);
 
   function toggle(habitId: string, date: string, state: CellState) {
     const next = { habitId, date, completed: state !== "done" };
@@ -184,6 +192,7 @@ export function HabitWeekBoard({ week }: { week: HabitWeek }) {
         {days.map((day, dayIndex) => (
           <li
             key={day.date}
+            ref={day.isToday ? todayCard : undefined}
             aria-current={day.isToday ? "date" : undefined}
             className={cn(
               "rounded-2xl border bg-card p-4 shadow-soft",

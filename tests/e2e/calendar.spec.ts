@@ -173,9 +173,7 @@ test("a card can be dragged to another day", async ({ page }, testInfo) => {
     has: page.getByRole("textbox", { name: /Agregar actividad el/ }),
   });
   const targetColumn = otherDays.last();
-  const source = await page
-    .getByRole("button", { name: `Mover ${title}` })
-    .boundingBox();
+  const source = await card(page, title).getByText(title).boundingBox();
   const destination = await targetColumn.boundingBox();
   if (!source || !destination) {
     throw new Error("No se pudo medir el origen o el destino");

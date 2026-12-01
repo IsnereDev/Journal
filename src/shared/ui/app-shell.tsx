@@ -37,12 +37,15 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex min-h-dvh">
-      <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col gap-8 border-r bg-card/60 px-4 py-6 md:flex">
-        <Link href="/hoy" className="flex items-center gap-3 px-2">
+      <aside className="sticky top-0 hidden h-dvh w-[4.5rem] shrink-0 flex-col gap-8 border-r bg-card/60 px-3 py-6 md:flex 2xl:w-60 2xl:px-4">
+        <Link
+          href="/hoy"
+          className="flex items-center justify-center gap-3 2xl:justify-start 2xl:px-2"
+        >
           <span className="flex size-9 items-center justify-center rounded-xl bg-primary text-primary-foreground">
             <NotebookPenIcon className="size-4" aria-hidden />
           </span>
-          <span className="font-display text-2xl font-semibold tracking-tight">
+          <span className="sr-only font-display text-2xl font-semibold tracking-tight 2xl:not-sr-only">
             Journal
           </span>
         </Link>
@@ -54,15 +57,16 @@ export function AppShell({ children }: { children: ReactNode }) {
                 key={href}
                 href={href}
                 aria-current={current ? "page" : undefined}
+                title={label}
                 className={cn(
-                  "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors",
+                  "flex items-center justify-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors 2xl:justify-start",
                   current
                     ? "bg-accent text-accent-foreground"
                     : "text-muted-foreground hover:bg-muted hover:text-foreground",
                 )}
               >
-                <Icon className="size-4.5" aria-hidden />
-                {label}
+                <Icon className="size-5 2xl:size-4.5" aria-hidden />
+                <span className="sr-only 2xl:not-sr-only">{label}</span>
               </Link>
             );
           })}
