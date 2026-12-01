@@ -5,7 +5,7 @@ import {
   CopyIcon,
   FingerprintIcon,
   Loader2Icon,
-  SmartphoneIcon,
+  LogOutIcon,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
@@ -21,15 +21,15 @@ import {
 import { Input } from "@/shared/ui/components/input";
 import { Label } from "@/shared/ui/components/label";
 import { authClient } from "./auth-client";
+import { passkeyErrorMessage } from "./passkey-error";
 
 type TotpSetup = {
   readonly secret: string;
   readonly backupCodes: readonly string[];
 };
 
-type Step = "choose" | "password" | "verify" | "backup";
+type Step = "password" | "verify" | "backup" | "passkey";
 
-const PASSKEY_FAILED = "No se pudo registrar la passkey en este dispositivo.";
 const WRONG_PASSWORD = "La contraseña no es correcta.";
 const WRONG_CODE = "El código no es válido. Inténtalo de nuevo.";
 
@@ -37,9 +37,15 @@ function secretFrom(totpUri: string): string {
   return new URL(totpUri).searchParams.get("secret") ?? "";
 }
 
-export function SecureAccount({ homePath }: { homePath: string }) {
+export function SecureAccount({
+  homePath,
+  loginPath,
+}: {
+  homePath: string;
+  loginPath: string;
+}) {
   const router = useRouter();
-  const [step, setStep] = useState<Step>("choose");
+  const [step, setStep] = useState<Step>("password");
   const [setup, setSetup] = useState<TotpSetup | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -49,18 +55,10 @@ export function SecureAccount({ homePath }: { homePath: string }) {
     router.refresh();
   }
 
-  async function addPasskey() {
-    setPending(true);
-    setError(null);
-    const result = await authClient.passkey.addPasskey({
-      name: "Mi dispositivo",
-    });
-    setPending(false);
-    if (result?.error) {
-      setError(PASSKEY_FAILED);
-      return;
-    }
-    finish();
+  async function signOut() {
+    await authClient.signOut();
+    router.replace(loginPath);
+    router.refresh();
   }
 
   async function startTotp(event: FormEvent<HTMLFormElement>) {
@@ -99,9 +97,61 @@ export function SecureAccount({ homePath }: { homePath: string }) {
     setStep("backup");
   }
 
+  async function addPasskey() {
+    setPending(true);
+    setError(null);
+    const result = await authClient.passkey.addPasskey({
+      name: "Mi dispositivo",
+    });
+    setPending(false);
+    if (result?.error) {
+      setError(passkeyErrorMessage(result.error));
+      return;
+    }
+    finish();
+  }
+
   async function copy(text: string) {
     await navigator.clipboard.writeText(text);
     toast.success("Copiado");
+  }
+
+  if (step === "passkey") {
+    return (
+      <Card className="shadow-soft">
+        <CardHeader>
+          <CardTitle className="text-xl">Entra más rápido</CardTitle>
+          <CardDescription>
+            Con una passkey ingresas con tu huella, tu rostro o el PIN del
+            dispositivo, sin escribir contraseña ni código. Es opcional y la
+            puedes agregar después en Ajustes.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-3">
+          <Button
+            type="button"
+            size="lg"
+            onClick={addPasskey}
+            disabled={pending}
+          >
+            {pending ? (
+              <Loader2Icon className="animate-spin" />
+            ) : (
+              <FingerprintIcon aria-hidden />
+            )}
+            Crear una passkey
+          </Button>
+          {error ? (
+            <p role="alert" className="text-sm text-destructive">
+              {error}
+            </p>
+          ) : null}
+          <Button type="button" variant="ghost" onClick={finish}>
+            Ahora no
+          </Button>
+        </CardContent>
+      </Card>
+    );
   }
 
   if (step === "backup" && setup) {
@@ -130,7 +180,14 @@ export function SecureAccount({ homePath }: { homePath: string }) {
             <CopyIcon aria-hidden />
             Copiar códigos
           </Button>
-          <Button type="button" size="lg" onClick={finish}>
+          <Button
+            type="button"
+            size="lg"
+            onClick={() => {
+              setError(null);
+              setStep("passkey");
+            }}
+          >
             <CheckIcon aria-hidden />
             Ya los guardé
           </Button>
@@ -184,89 +241,42 @@ export function SecureAccount({ homePath }: { homePath: string }) {
     );
   }
 
-  if (step === "password") {
-    return (
-      <Card className="shadow-soft">
-        <CardHeader>
-          <CardTitle className="text-xl">Confirma tu contraseña</CardTitle>
-          <CardDescription>
-            Es necesaria para activar el código de verificación.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={startTotp} className="grid gap-4">
-            <div className="grid gap-2">
-              <Label htmlFor="password">Contraseña</Label>
-              <Input
-                id="password"
-                name="password"
-                type="password"
-                autoComplete="current-password"
-                autoFocus
-                required
-              />
-            </div>
-            {error ? (
-              <p role="alert" className="text-sm text-destructive">
-                {error}
-              </p>
-            ) : null}
-            <Button type="submit" disabled={pending}>
-              {pending ? <Loader2Icon className="animate-spin" /> : null}
-              Continuar
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={() => setStep("choose")}
-            >
-              Volver
-            </Button>
-          </form>
-        </CardContent>
-      </Card>
-    );
-  }
-
   return (
     <Card className="shadow-soft">
       <CardHeader>
         <CardTitle className="text-xl">Protege tu cuenta</CardTitle>
         <CardDescription>
-          Tu diario es privado. Antes de entrar, agrega un segundo método de
-          ingreso.
+          Tu diario es privado. Antes de entrar, activa la verificación en dos
+          pasos con una aplicación autenticadora. Confirma tu contraseña para
+          empezar.
         </CardDescription>
       </CardHeader>
-      <CardContent className="grid gap-3">
-        <Button type="button" size="lg" onClick={addPasskey} disabled={pending}>
-          {pending ? (
-            <Loader2Icon className="animate-spin" />
-          ) : (
-            <FingerprintIcon aria-hidden />
-          )}
-          Crear una passkey (recomendado)
-        </Button>
-        <p className="text-xs text-muted-foreground">
-          Ingresas con tu huella, tu rostro o el PIN del dispositivo, sin
-          escribir la contraseña.
-        </p>
-        <Button
-          type="button"
-          variant="secondary"
-          onClick={() => {
-            setError(null);
-            setStep("password");
-          }}
-          disabled={pending}
-        >
-          <SmartphoneIcon aria-hidden />
-          Usar una aplicación autenticadora
-        </Button>
-        {error ? (
-          <p role="alert" className="text-sm text-destructive">
-            {error}
-          </p>
-        ) : null}
+      <CardContent>
+        <form onSubmit={startTotp} className="grid gap-4">
+          <div className="grid gap-2">
+            <Label htmlFor="password">Contraseña</Label>
+            <Input
+              id="password"
+              name="password"
+              type="password"
+              autoComplete="current-password"
+              required
+            />
+          </div>
+          {error ? (
+            <p role="alert" className="text-sm text-destructive">
+              {error}
+            </p>
+          ) : null}
+          <Button type="submit" size="lg" disabled={pending}>
+            {pending ? <Loader2Icon className="animate-spin" /> : null}
+            Continuar
+          </Button>
+          <Button type="button" variant="ghost" onClick={signOut}>
+            <LogOutIcon aria-hidden />
+            Cerrar sesión
+          </Button>
+        </form>
       </CardContent>
     </Card>
   );

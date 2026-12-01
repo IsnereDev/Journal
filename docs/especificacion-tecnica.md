@@ -432,7 +432,9 @@ Se aplica el **patrón contenedor-presentacional**: los componentes de presentac
 
 - **Better Auth** con sesiones guardadas en la base de datos.
 - **Métodos:** passkey (ingreso con Face ID o huella, resistente a suplantación de sitios) como método principal; correo y contraseña como alternativa, con **segundo factor TOTP** (código de una aplicación autenticadora) obligatorio y códigos de respaldo.
-- **Registro cerrado:** tras crear la cuenta del dueño, el registro se desactiva (`disableSignUp`). Nadie más puede crear una cuenta aunque encuentre la dirección.
+- **Registro cerrado:** tras crear la cuenta del dueño, el servidor rechaza cualquier otro registro. Nadie más puede crear una cuenta aunque encuentre la dirección.
+- **Código de instalación:** en producción, crear la cuenta exige el valor de la variable `SETUP_CODE`. Sin él, la primera persona que abriera la dirección recién desplegada podría quedarse con la aplicación.
+- **Verificación en dos pasos obligatoria:** no se puede entrar a la aplicación sin haber activado el autenticador. Una passkey no la reemplaza como requisito, porque la contraseña seguiría funcionando sola.
 - **Contraseña:** mínimo 12 caracteres y verificación contra contraseñas filtradas (complemento *Have I Been Pwned*).
 - **Sin proveedor de correo en la versión 1.** La recuperación se hace con passkey o códigos de respaldo; como último recurso, un script local restablece la contraseña directamente en la base. Evita depender de un servicio más.
 - **Límite de intentos** en los puntos de ingreso, guardado en la base de datos (en memoria no funciona en un entorno *serverless*, donde cada petición puede caer en una instancia distinta).
@@ -748,6 +750,7 @@ Si la aplicación llegara a tener más usuarios o uso comercial, Vercel Hobby de
 |---|---|---|---|
 | T4 | **Dirección definitiva de la aplicación** | Las passkeys quedan atadas al dominio. Si se cambia de `algo.vercel.app` a un dominio propio, hay que volver a registrarlas | Fase 7 |
 | T6 | **Recursos externos en las clases** | Hoy una clase no puede cargar scripts de otros sitios. Si las clases reales los usan, se amplía la política o se ajusta el generador ([ADR 0005](adr/0005-seguridad-del-contenido-de-las-clases.md)) | Al cargar la primera clase real |
+| T8 | **Dirección IP para el límite de intentos** | El límite de intentos identifica al cliente por su IP. Hay que confirmar qué cabecera entrega Vercel y fijarla en la configuración, para que no se pueda evadir ni bloquear al dueño | Fase 7 |
 | T7 | **CodeQL** | Se activa desde la configuración del repositorio en GitHub cuando sea público | Al publicar el repositorio |
 
 ### Decisiones cerradas

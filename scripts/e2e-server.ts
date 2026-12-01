@@ -41,6 +41,7 @@ const server = spawn("pnpm", ["exec", "next", "start", "--port", APP_PORT], {
     DATABASE_URL: database.url,
     APP_URL: `http://localhost:${APP_PORT}`,
     AUTH_SECRET: "e2e-only-secret-e2e-only-secret-e2e-only",
+    SETUP_CODE: "e2e-setup-code-0123456789",
     NEXT_TELEMETRY_DISABLED: "1",
   },
 });

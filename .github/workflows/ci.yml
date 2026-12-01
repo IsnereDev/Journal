@@ -19,6 +19,7 @@ env:
   E2E_DATABASE_URL: postgres://journal:journal@localhost:5432/journal_e2e
   AUTH_SECRET: ci-only-secret-ci-only-secret-ci-only-secret
   APP_URL: http://localhost:3000
+  SETUP_CODE: ci-only-setup-code-0123456789
 
 jobs:
   verify:

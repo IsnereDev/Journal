@@ -1,5 +1,5 @@
 import { and, asc, between, eq, inArray, isNull, sql } from "drizzle-orm";
-import type { Database } from "@/shared/db/client";
+import type { Executor } from "@/shared/db/client";
 import type { IsoDate, Weekday } from "@/shared/domain/local-date";
 import type {
   DateRange,
@@ -27,7 +27,7 @@ function groupBy<Row, Value>(
   return groups;
 }
 
-export function createDrizzleHabitRepository(db: Database): HabitRepository {
+export function createDrizzleHabitRepository(db: Executor): HabitRepository {
   async function assemble(
     rows: readonly HabitRow[],
     range: DateRange | null,
@@ -97,6 +97,12 @@ export function createDrizzleHabitRepository(db: Database): HabitRepository {
   }
 
   return {
+    inTransaction(work) {
+      return db.transaction((transaction) =>
+        work(createDrizzleHabitRepository(transaction)),
+      );
+    },
+
     async listWithEntries(userId, range) {
       const rows = await db
         .select()

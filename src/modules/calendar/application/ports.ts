@@ -38,6 +38,9 @@ export type ActivityPosition = {
 };
 
 export interface CalendarRepository {
+  inTransaction<T>(
+    work: (calendar: CalendarRepository) => Promise<T>,
+  ): Promise<T>;
   listActivities(userId: string, range: DateRange): Promise<Activity[]>;
   listOverdue(userId: string, before: IsoDate): Promise<Activity[]>;
   listUndated(userId: string): Promise<Activity[]>;
@@ -68,6 +71,13 @@ export interface CalendarRepository {
     titles: readonly string[],
   ): Promise<void>;
   deleteSeries(userId: string, seriesId: string): Promise<void>;
+  deleteSeriesWithAllSegments(userId: string, seriesId: string): Promise<void>;
+  deleteLaterSegments(userId: string, seriesId: string): Promise<void>;
+  detachCompletedOccurrences(
+    userId: string,
+    seriesId: string,
+    from: IsoDate,
+  ): Promise<void>;
   deleteOccurrencesFrom(
     userId: string,
     seriesId: string,

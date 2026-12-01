@@ -1,5 +1,5 @@
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
-import type { Database } from "@/shared/db/client";
+import type { Executor } from "@/shared/db/client";
 import type { IsoDate, Weekday } from "@/shared/domain/local-date";
 import type { Course, LanguageRepository } from "../application/ports";
 import type { LessonSummary } from "../domain/lesson";
@@ -40,7 +40,7 @@ function toCourse(row: CourseRow): Course {
 }
 
 export function createDrizzleLanguageRepository(
-  db: Database,
+  db: Executor,
 ): LanguageRepository {
   const selectCourses = () =>
     db

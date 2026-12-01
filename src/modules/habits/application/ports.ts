@@ -23,6 +23,7 @@ export type HabitDetails = {
 export type EntrySource = "manual" | "language";
 
 export interface HabitRepository {
+  inTransaction<T>(work: (habits: HabitRepository) => Promise<T>): Promise<T>;
   listWithEntries(userId: string, range: DateRange): Promise<Habit[]>;
   findById(userId: string, habitId: string): Promise<Habit | null>;
   create(userId: string, habit: NewHabit): Promise<string>;

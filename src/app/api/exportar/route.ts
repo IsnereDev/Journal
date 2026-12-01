@@ -16,7 +16,7 @@ function plain(status: number, message: string): Response {
 
 export async function GET(): Promise<Response> {
   const user = await getSessionUser();
-  if (!user || !(await hasSecondFactor(user))) {
+  if (!user || !hasSecondFactor(user)) {
     return plain(401, "No autorizado");
   }
   if (!(await isSessionFresh())) {

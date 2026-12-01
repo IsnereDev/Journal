@@ -4,6 +4,7 @@ const schema = z.object({
   DATABASE_URL: z.url(),
   AUTH_SECRET: z.string().min(32),
   APP_URL: z.url(),
+  SETUP_CODE: z.string().min(16).optional(),
   NODE_ENV: z
     .enum(["development", "test", "production"])
     .default("development"),

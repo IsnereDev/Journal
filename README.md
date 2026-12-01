@@ -32,6 +32,8 @@ pnpm dev
 
 Abre <http://localhost:3000>. La primera vez te pide crear tu cuenta; después el registro queda cerrado.
 
+En producción también hace falta `SETUP_CODE` (16 caracteres o más): es el código que se pide al crear la cuenta, para que nadie la cree antes que tú.
+
 Para generar `AUTH_SECRET`:
 
 ```bash

@@ -48,6 +48,7 @@ type RepeatKind =
   | "yearly";
 
 type Scope = "this" | "following";
+type SeriesDetails = "loading" | "ready" | "unavailable";
 
 type FormState = {
   title: string;
@@ -65,6 +66,7 @@ type FormState = {
   endDate: string;
   endCount: number;
   scope: Scope;
+  repeatDaysEdited: boolean;
 };
 
 const LAST_DAY = -1;
@@ -119,6 +121,7 @@ function initialState(target: EditorTarget): FormState {
     endDate: "",
     endCount: 10,
     scope: "this",
+    repeatDaysEdited: false,
   };
 }
 
@@ -210,25 +213,41 @@ function ActivityForm({
   const [draftSubtask, setDraftSubtask] = useState("");
   const editing = target.mode === "edit" ? target.item : null;
   const editingSeries = editing?.isRecurring ?? false;
+  const [seriesDetails, setSeriesDetails] = useState<SeriesDetails>(
+    editingSeries ? "loading" : "ready",
+  );
   const followingScope = editingSeries && state.scope === "following";
-  const showRepeat = !editing || followingScope;
-  const showSubtasks = !editing || followingScope;
+  const seriesFieldsReady = seriesDetails === "ready";
+  const showRepeat = !editing || (followingScope && seriesFieldsReady);
+  const showSubtasks = !editing || (followingScope && seriesFieldsReady);
 
   useEffect(() => {
     if (!editing?.isRecurring) {
       return;
     }
     let cancelled = false;
-    getItemDetailsAction(editing.key).then((details) => {
-      if (cancelled || !details) {
-        return;
-      }
-      setState((current) => ({
-        ...current,
-        subtasks: [...details.subtasks],
-        ...(details.recurrence ? repeatFields(details.recurrence) : {}),
-      }));
-    });
+    getItemDetailsAction(editing.key)
+      .then((details) => {
+        if (cancelled) {
+          return;
+        }
+        if (!details?.recurrence) {
+          setSeriesDetails("unavailable");
+          return;
+        }
+        setState((current) => ({
+          ...current,
+          subtasks: [...details.subtasks],
+          repeatDaysEdited: true,
+          ...repeatFields(details.recurrence as Recurrence),
+        }));
+        setSeriesDetails("ready");
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setSeriesDetails("unavailable");
+        }
+      });
     return () => {
       cancelled = true;
     };
@@ -242,12 +261,27 @@ function ActivityForm({
   }
 
   function toggleWeekday(weekday: number) {
-    set(
-      "weekdays",
-      state.weekdays.includes(weekday)
-        ? state.weekdays.filter((one) => one !== weekday)
-        : [...state.weekdays, weekday],
-    );
+    setState((current) => ({
+      ...current,
+      repeatDaysEdited: true,
+      weekdays: current.weekdays.includes(weekday)
+        ? current.weekdays.filter((one) => one !== weekday)
+        : [...current.weekdays, weekday],
+    }));
+  }
+
+  function changeDate(date: string) {
+    setState((current) => {
+      const followsDate = date !== "" && !current.repeatDaysEdited;
+      return {
+        ...current,
+        date,
+        weekdays: followsDate ? [weekdayOf(date)] : current.weekdays,
+        monthDays: followsDate
+          ? [dayOfMonth(date), current.monthDays[1]]
+          : current.monthDays,
+      };
+    });
   }
 
   function addSubtask() {
@@ -292,8 +326,8 @@ function ActivityForm({
           editing.key,
           {
             content,
-            ...(recurrence ? { recurrence } : {}),
-            subtasks: pendingSubtasks,
+            ...(seriesFieldsReady && recurrence ? { recurrence } : {}),
+            ...(seriesFieldsReady ? { subtasks: pendingSubtasks } : {}),
           },
           "following",
         );
@@ -379,7 +413,7 @@ function ActivityForm({
               id="activity-date"
               type="date"
               value={state.date}
-              onChange={(event) => set("date", event.target.value)}
+              onChange={(event) => changeDate(event.target.value)}
             />
             {state.date ? null : (
               <p className="text-xs text-muted-foreground">
@@ -490,7 +524,11 @@ function ActivityForm({
                       onValueChange={(value) => {
                         const next: [number, number] = [...state.monthDays];
                         next[index] = Number(value);
-                        set("monthDays", next);
+                        setState((current) => ({
+                          ...current,
+                          repeatDaysEdited: true,
+                          monthDays: next,
+                        }));
                       }}
                     >
                       <SelectTrigger
@@ -636,8 +674,20 @@ function ActivityForm({
           />
         </div>
 
+        {followingScope && seriesDetails === "unavailable" ? (
+          <p className="rounded-xl bg-muted p-3 text-sm">
+            No se pudieron cargar la repetición y las subtareas de la serie. Se
+            guardarán solo los datos de arriba; lo demás queda como estaba.
+          </p>
+        ) : null}
+
         <DialogFooter>
-          <Button type="submit" disabled={pending}>
+          <Button
+            type="submit"
+            disabled={
+              pending || (followingScope && seriesDetails === "loading")
+            }
+          >
             {pending ? <Loader2Icon className="animate-spin" /> : null}
             {editing ? "Guardar" : "Crear actividad"}
           </Button>

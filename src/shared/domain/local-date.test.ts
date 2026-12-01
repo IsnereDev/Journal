@@ -7,6 +7,7 @@ import {
   isIsoDate,
   isoDate,
   isValidTimeZone,
+  laterOf,
   monthOf,
   startOfMonth,
   startOfWeek,
@@ -89,6 +90,16 @@ describe("datesBetween", () => {
     expect(datesBetween(isoDate("2026-03-02"), isoDate("2026-03-01"))).toEqual(
       [],
     );
+  });
+});
+
+describe("laterOf", () => {
+  it("returns the most recent of two dates", () => {
+    const older = isoDate("2026-12-01");
+    const newer = isoDate("2026-12-02");
+
+    expect(laterOf(older, newer)).toBe(newer);
+    expect(laterOf(newer, older)).toBe(newer);
   });
 });
 

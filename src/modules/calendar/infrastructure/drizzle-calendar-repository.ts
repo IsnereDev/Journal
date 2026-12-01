@@ -5,13 +5,14 @@ import {
   eq,
   gte,
   inArray,
+  isNotNull,
   isNull,
   lt,
   lte,
   or,
   sql,
 } from "drizzle-orm";
-import type { Database } from "@/shared/db/client";
+import type { Executor } from "@/shared/db/client";
 import type { IsoDate } from "@/shared/domain/local-date";
 import type {
   ActivityPatch,
@@ -81,7 +82,7 @@ function activityColumns(patch: ActivityPatch) {
 }
 
 export function createDrizzleCalendarRepository(
-  db: Database,
+  db: Executor,
 ): CalendarRepository {
   async function withSubtasks(
     rows: readonly ActivityRow[],
@@ -149,6 +150,12 @@ export function createDrizzleCalendarRepository(
   }
 
   return {
+    inTransaction(work) {
+      return db.transaction((transaction) =>
+        work(createDrizzleCalendarRepository(transaction)),
+      );
+    },
+
     async listActivities(userId, range) {
       const rows = await db
         .select()
@@ -348,6 +355,62 @@ export function createDrizzleCalendarRepository(
 
     async deleteSeries(userId, seriesId) {
       await db.delete(activitySeries).where(ownedSeries(userId, seriesId));
+    },
+
+    async deleteSeriesWithAllSegments(userId, seriesId) {
+      await db.execute(sql`
+        with recursive earlier as (
+          select id, previous_series_id from activity_series
+          where id = ${seriesId} and user_id = ${userId}
+          union all
+          select parent.id, parent.previous_series_id
+          from activity_series parent
+          join earlier on parent.id = earlier.previous_series_id
+          where parent.user_id = ${userId}
+        ),
+        later as (
+          select id from activity_series
+          where id = ${seriesId} and user_id = ${userId}
+          union all
+          select child.id
+          from activity_series child
+          join later on child.previous_series_id = later.id
+          where child.user_id = ${userId}
+        )
+        delete from activity_series
+        where user_id = ${userId}
+          and id in (select id from earlier union select id from later)
+      `);
+    },
+
+    async deleteLaterSegments(userId, seriesId) {
+      await db.execute(sql`
+        with recursive later as (
+          select id from activity_series
+          where previous_series_id = ${seriesId} and user_id = ${userId}
+          union all
+          select child.id
+          from activity_series child
+          join later on child.previous_series_id = later.id
+          where child.user_id = ${userId}
+        )
+        delete from activity_series
+        where user_id = ${userId} and id in (select id from later)
+      `);
+    },
+
+    async detachCompletedOccurrences(userId, seriesId, from) {
+      await db
+        .update(activity)
+        .set({ seriesId: null, occurrenceDate: null })
+        .where(
+          and(
+            eq(activity.userId, userId),
+            eq(activity.seriesId, seriesId),
+            gte(activity.occurrenceDate, from),
+            isNotNull(activity.completedAt),
+          ),
+        );
     },
 
     async deleteOccurrencesFrom(userId, seriesId, from) {

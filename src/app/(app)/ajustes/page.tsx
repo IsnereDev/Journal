@@ -18,7 +18,6 @@ export default async function SettingsPage() {
       <div className="max-w-2xl">
         <SecuritySettings
           loginPath={LOGIN_PATH}
-          twoFactorEnabled={user.twoFactorEnabled}
           canExport={await isSessionFresh()}
         />
       </div>

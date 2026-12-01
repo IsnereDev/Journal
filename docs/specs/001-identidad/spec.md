@@ -4,14 +4,18 @@
 
 ## Comportamiento
 
-La aplicación tiene una sola cuenta, la del dueño. Se crea la primera vez que se abre; después nadie más puede registrarse. Antes de entrar, la cuenta debe tener un segundo método de ingreso: una passkey o el código de una aplicación autenticadora.
+La aplicación tiene una sola cuenta, la del dueño. Se crea la primera vez que se abre; después nadie más puede registrarse. En producción, crearla exige un código de instalación que solo conoce quien configuró el servidor.
+
+Antes de entrar, la cuenta debe activar la verificación en dos pasos con una aplicación autenticadora: con contraseña siempre se pide ese código. La passkey es un atajo opcional que reemplaza contraseña y código a la vez.
 
 ## Criterios de aceptación
 
 | # | Criterio | Prueba |
 |---|---|---|
 | 1 | **Dado** que no existe ninguna cuenta, **cuando** abro la aplicación, **entonces** me lleva a crear la mía. | E `owner.setup` |
-| 2 | **Dado** que acabo de crear mi cuenta, **cuando** intento entrar a cualquier pantalla, **entonces** me exige agregar antes un segundo método de ingreso. | E `owner.setup` |
+| 2 | **Dado** que acabo de crear mi cuenta, **cuando** intento entrar a cualquier pantalla, **entonces** me exige activar antes la verificación en dos pasos. | E `owner.setup` |
+| 2b | **Dado** que no existe ninguna cuenta, **cuando** alguien intenta crearla sin el código de instalación o con uno incorrecto, **entonces** se rechaza. | E `owner.setup` |
+| 2c | **Dado** mi cuenta protegida, **cuando** alguien ingresa con mi correo y mi contraseña, **entonces** no entra sin el código del autenticador. | E `owner.setup` |
 | 3 | **Dado** que activo la aplicación autenticadora, **cuando** escribo un código válido, **entonces** veo mis códigos de respaldo y puedo entrar. | E `owner.setup` |
 | 4 | **Dado** que ya existe una cuenta, **cuando** alguien intenta registrarse, por la pantalla o llamando directo al servidor, **entonces** se rechaza. | E `owner.setup` |
 | 5 | **Dado** que no he ingresado, **cuando** abro cualquier pantalla privada, **entonces** me lleva a ingresar. | E `owner.setup` |
@@ -24,6 +28,8 @@ La aplicación tiene una sola cuenta, la del dueño. Se crea la primera vez que 
 
 - La contraseña exige 12 caracteres y se comprueba contra filtraciones conocidas (servicio *Have I Been Pwned*; solo se envían los primeros cinco caracteres de su huella, nunca la contraseña).
 - La sesión dura 30 días y se renueva con el uso.
+- Agregar una passkey exige haber ingresado en los últimos 10 minutos.
+- El código de instalación se define en la variable `SETUP_CODE`. Es obligatorio en producción; en desarrollo solo se pide si la variable existe.
 - Exportar los datos exige haber ingresado en los últimos 10 minutos.
 - El límite de intentos de ingreso se guarda en la base de datos.
 

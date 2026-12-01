@@ -1,6 +1,10 @@
 import { RRuleTemporal } from "rrule-temporal";
 import { Temporal } from "temporal-polyfill";
-import type { IsoDate, Weekday } from "@/shared/domain/local-date";
+import {
+  type IsoDate,
+  laterOf,
+  type Weekday,
+} from "@/shared/domain/local-date";
 import { err, ok, type Result } from "@/shared/domain/result";
 
 export type Recurrence =
@@ -18,6 +22,7 @@ export const LAST_DAY_OF_MONTH = -1;
 
 const WEEKDAY_CODES = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"] as const;
 const UTC = "UTC";
+const LEAP_YEAR = 2024;
 
 function isWeekday(value: number): value is Weekday {
   return Number.isInteger(value) && value >= 1 && value <= 7;
@@ -28,6 +33,21 @@ function isMonthDay(value: number): boolean {
     Number.isInteger(value) &&
     (value === LAST_DAY_OF_MONTH || (value >= 1 && value <= 31))
   );
+}
+
+function isRealYearlyDate(month: number, day: number): boolean {
+  if (!Number.isInteger(month) || !Number.isInteger(day)) {
+    return false;
+  }
+  try {
+    Temporal.PlainDate.from(
+      { year: LEAP_YEAR, month, day },
+      { overflow: "reject" },
+    );
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 function sortedUnique(values: readonly number[]): number[] {
@@ -54,9 +74,9 @@ export function normalizeRecurrence(
     return ok({ ...recurrence, days });
   }
   const { month, day } = recurrence;
-  const validMonth = Number.isInteger(month) && month >= 1 && month <= 12;
-  const validDay = Number.isInteger(day) && day >= 1 && day <= 31;
-  return validMonth && validDay ? ok(recurrence) : err("invalid_recurrence");
+  return isRealYearlyDate(month, day)
+    ? ok(recurrence)
+    : err("invalid_recurrence");
 }
 
 export function toRRule(recurrence: Recurrence): string {
@@ -127,10 +147,6 @@ function ruleFor(rrule: string, startsOn: IsoDate): RRuleTemporal {
   });
 }
 
-function later(a: IsoDate, b: IsoDate): IsoDate {
-  return a > b ? a : b;
-}
-
 function earlier(a: IsoDate, b: IsoDate): IsoDate {
   return a < b ? a : b;
 }
@@ -144,14 +160,18 @@ export function occurrenceDates(
   from: IsoDate,
   to: IsoDate,
 ): IsoDate[] {
-  const windowStart = later(from, series.startsOn);
+  const windowStart = laterOf(from, series.startsOn);
   const windowEnd = series.endsOn ? earlier(to, series.endsOn) : to;
   if (windowStart > windowEnd) {
     return [];
   }
-  return ruleFor(series.rrule, series.startsOn)
-    .between(atMidnightUtc(windowStart), atMidnightUtc(windowEnd), true)
-    .map((occurrence) => occurrence.toPlainDate().toString() as IsoDate);
+  try {
+    return ruleFor(series.rrule, series.startsOn)
+      .between(atMidnightUtc(windowStart), atMidnightUtc(windowEnd), true)
+      .map((occurrence) => occurrence.toPlainDate().toString() as IsoDate);
+  } catch {
+    return [];
+  }
 }
 
 export function isOccurrence(
@@ -173,7 +193,13 @@ export function dateOfNthOccurrence(
   if (!Number.isInteger(count) || count < 1) {
     return null;
   }
-  const occurrences = ruleFor(rrule, startsOn).all((_, index) => index < count);
-  const last = occurrences.at(count - 1);
-  return last ? (last.toPlainDate().toString() as IsoDate) : null;
+  try {
+    const occurrences = ruleFor(rrule, startsOn).all(
+      (_, index) => index < count,
+    );
+    const last = occurrences.at(count - 1);
+    return last ? (last.toPlainDate().toString() as IsoDate) : null;
+  } catch {
+    return null;
+  }
 }

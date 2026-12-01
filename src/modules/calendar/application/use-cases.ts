@@ -96,7 +96,7 @@ function resolveEnd(
   return last ? ok(last) : err("invalid_end");
 }
 
-export function createCalendarUseCases(calendar: CalendarRepository) {
+function buildUseCases(calendar: CalendarRepository) {
   async function loadRange(
     userId: string,
     dates: readonly IsoDate[],
@@ -177,7 +177,9 @@ export function createCalendarUseCases(calendar: CalendarRepository) {
     }
     if (ref.kind === "occurrence") {
       const series = await calendar.findSeries(userId, ref.seriesId);
-      return series ? { series, date: ref.date } : null;
+      return series && isOccurrence(series, ref.date)
+        ? { series, date: ref.date }
+        : null;
     }
     const activity = await calendar.findActivity(userId, ref.activityId);
     if (!activity?.seriesId || !activity.occurrenceDate) {
@@ -283,6 +285,12 @@ export function createCalendarUseCases(calendar: CalendarRepository) {
     const subtaskTitles = edit.subtasks
       ? cleanTitles(edit.subtasks)
       : series.subtaskTitles;
+    const ruleChanged = rrule !== series.rrule;
+
+    if (ruleChanged) {
+      await calendar.detachCompletedOccurrences(userId, series.id, date);
+      await calendar.deleteOccurrencesFrom(userId, series.id, date);
+    }
 
     if (date <= series.startsOn) {
       await calendar.updateSeries(userId, series.id, { ...content, rrule });
@@ -332,6 +340,7 @@ export function createCalendarUseCases(calendar: CalendarRepository) {
     await calendar.updateActivity(userId, activity.id, {
       ...content.value,
       ...(edit.date === undefined ? {} : { scheduledDate: edit.date }),
+      ...(edit.date === null ? { completed: false } : {}),
     });
     return ok();
   }
@@ -384,6 +393,7 @@ export function createCalendarUseCases(calendar: CalendarRepository) {
     }
     await calendar.updateActivity(userId, activity.id, {
       scheduledDate: toDate,
+      ...(toDate === null ? { completed: false } : {}),
     });
     if (toDate && orderedKeys.length > 0) {
       await reorderDay(userId, toDate, orderedKeys);
@@ -416,7 +426,12 @@ export function createCalendarUseCases(calendar: CalendarRepository) {
       await calendar.updateActivity(userId, activity.id, { cancelled: true });
       return ok();
     }
-    if (scope === "all" || date <= series.startsOn) {
+    if (scope === "all") {
+      await calendar.deleteSeriesWithAllSegments(userId, series.id);
+      return ok();
+    }
+    await calendar.deleteLaterSegments(userId, series.id);
+    if (date <= series.startsOn) {
       await calendar.deleteSeries(userId, series.id);
       return ok();
     }
@@ -489,6 +504,36 @@ export function createCalendarUseCases(calendar: CalendarRepository) {
     addSubtask,
     setSubtaskCompleted,
     deleteSubtask,
+  };
+}
+
+type UseCases = ReturnType<typeof buildUseCases>;
+
+export function createCalendarUseCases(calendar: CalendarRepository) {
+  const useCases = buildUseCases(calendar);
+
+  function atomic<Arguments extends unknown[], Outcome>(
+    select: (scoped: UseCases) => (...input: Arguments) => Promise<Outcome>,
+  ) {
+    return (...input: Arguments): Promise<Outcome> =>
+      calendar.inTransaction((transaction) =>
+        select(buildUseCases(transaction))(...input),
+      );
+  }
+
+  return {
+    getWeek: useCases.getWeek,
+    getDates: useCases.getDates,
+    getItemDetails: useCases.getItemDetails,
+    createActivity: atomic((scoped) => scoped.createActivity),
+    updateItem: atomic((scoped) => scoped.updateItem),
+    setCompleted: atomic((scoped) => scoped.setCompleted),
+    moveItem: atomic((scoped) => scoped.moveItem),
+    reorderDay: atomic((scoped) => scoped.reorderDay),
+    deleteItem: atomic((scoped) => scoped.deleteItem),
+    addSubtask: atomic((scoped) => scoped.addSubtask),
+    setSubtaskCompleted: atomic((scoped) => scoped.setSubtaskCompleted),
+    deleteSubtask: atomic((scoped) => scoped.deleteSubtask),
   };
 }
 

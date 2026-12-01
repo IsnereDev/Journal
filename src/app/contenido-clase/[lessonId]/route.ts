@@ -27,7 +27,7 @@ export async function GET(
   { params }: { params: Promise<{ lessonId: string }> },
 ): Promise<Response> {
   const user = await getSessionUser();
-  if (!user || !(await hasSecondFactor(user))) {
+  if (!user || !hasSecondFactor(user)) {
     return plain(401, "No autorizado");
   }
 

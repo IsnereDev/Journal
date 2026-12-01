@@ -12,23 +12,19 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/shared/ui/components/button";
 import { authClient } from "./auth-client";
-
-const PASSKEY_FAILED = "No se pudo registrar la passkey en este dispositivo.";
+import { passkeyErrorMessage } from "./passkey-error";
 
 export function SecuritySettings({
   loginPath,
-  twoFactorEnabled,
   canExport,
 }: {
   loginPath: string;
-  twoFactorEnabled: boolean;
   canExport: boolean;
 }) {
   const router = useRouter();
   const passkeys = authClient.useListPasskeys();
   const [pending, setPending] = useState(false);
   const list = passkeys.data ?? [];
-  const isLastFactor = !twoFactorEnabled && list.length <= 1;
 
   async function addPasskey() {
     setPending(true);
@@ -37,7 +33,7 @@ export function SecuritySettings({
     });
     setPending(false);
     if (result?.error) {
-      toast.error(PASSKEY_FAILED);
+      toast.error(passkeyErrorMessage(result.error));
       return;
     }
     toast.success("Passkey agregada");
@@ -62,11 +58,9 @@ export function SecuritySettings({
       <section className="rounded-3xl border bg-card p-6 shadow-soft">
         <h2 className="text-xl font-semibold">Ingreso</h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Las passkeys te dejan entrar con tu huella, tu rostro o el PIN del
-          dispositivo.{" "}
-          {twoFactorEnabled
-            ? "También tienes activo el código de tu aplicación autenticadora."
-            : "No tienes activa una aplicación autenticadora."}
+          Con contraseña siempre se pide el código de tu aplicación
+          autenticadora. Una passkey te deja entrar con tu huella, tu rostro o
+          el PIN del dispositivo, sin escribir nada.
         </p>
 
         <ul className="mt-4 grid gap-2">
@@ -86,12 +80,7 @@ export function SecuritySettings({
                 variant="ghost"
                 size="icon"
                 aria-label={`Quitar ${passkey.name ?? "passkey"}`}
-                disabled={pending || isLastFactor}
-                title={
-                  isLastFactor
-                    ? "Es tu único segundo método de ingreso"
-                    : undefined
-                }
+                disabled={pending}
                 onClick={() => removePasskey(passkey.id)}
               >
                 <Trash2Icon />

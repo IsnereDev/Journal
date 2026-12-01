@@ -18,7 +18,15 @@ import { authClient } from "./auth-client";
 const MIN_PASSWORD_LENGTH = 12;
 const GENERIC_ERROR = "No se pudo crear la cuenta. Revisa los datos.";
 
-export function SetupForm({ nextPath }: { nextPath: string }) {
+export function SetupForm({
+  nextPath,
+  setupCodeHeader,
+  requiresSetupCode,
+}: {
+  nextPath: string;
+  setupCodeHeader: string;
+  requiresSetupCode: boolean;
+}) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -28,11 +36,18 @@ export function SetupForm({ nextPath }: { nextPath: string }) {
     const form = new FormData(event.currentTarget);
     setPending(true);
     setError(null);
-    const result = await authClient.signUp.email({
-      name: String(form.get("name") ?? "").trim(),
-      email: String(form.get("email") ?? "").trim(),
-      password: String(form.get("password") ?? ""),
-    });
+    const result = await authClient.signUp.email(
+      {
+        name: String(form.get("name") ?? "").trim(),
+        email: String(form.get("email") ?? "").trim(),
+        password: String(form.get("password") ?? ""),
+      },
+      {
+        headers: {
+          [setupCodeHeader]: String(form.get("setupCode") ?? "").trim(),
+        },
+      },
+    );
     setPending(false);
     if (result.error) {
       setError(result.error.message ?? GENERIC_ERROR);
@@ -53,6 +68,23 @@ export function SetupForm({ nextPath }: { nextPath: string }) {
       </CardHeader>
       <CardContent>
         <form onSubmit={createOwner} className="grid gap-4">
+          {requiresSetupCode ? (
+            <div className="grid gap-2">
+              <Label htmlFor="setup-code">Código de instalación</Label>
+              <Input
+                id="setup-code"
+                name="setupCode"
+                type="password"
+                autoComplete="off"
+                aria-describedby="setup-code-hint"
+                required
+              />
+              <p id="setup-code-hint" className="text-xs text-muted-foreground">
+                Es el valor de la variable SETUP_CODE del servidor. Evita que
+                otra persona cree la cuenta antes que tú.
+              </p>
+            </div>
+          ) : null}
           <div className="grid gap-2">
             <Label htmlFor="name">Nombre</Label>
             <Input id="name" name="name" autoComplete="name" required />

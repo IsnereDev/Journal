@@ -1,7 +1,8 @@
+import { timingSafeEqual } from "node:crypto";
 import { passkey } from "@better-auth/passkey";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { APIError } from "better-auth/api";
+import { APIError, createAuthMiddleware } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
 import { haveIBeenPwned, twoFactor } from "better-auth/plugins";
 import { count } from "drizzle-orm";
@@ -12,18 +13,34 @@ import * as schema from "./auth-schema";
 const THIRTY_DAYS = 60 * 60 * 24 * 30;
 const ONE_DAY = 60 * 60 * 24;
 const TEN_MINUTES = 60 * 10;
+const SIGN_UP_PATH = "/sign-up/email";
+
+export const SETUP_CODE_HEADER = "x-setup-code";
 
 export async function countUsers(): Promise<number> {
   const [row] = await db.select({ total: count() }).from(schema.user);
   return row?.total ?? 0;
 }
 
-async function rejectSignUpWhenOwnerExists(): Promise<void> {
-  if ((await countUsers()) > 0) {
-    throw new APIError("FORBIDDEN", {
-      message: "El registro está cerrado.",
-    });
+export function isSetupCodeRequired(): boolean {
+  return env.SETUP_CODE !== undefined || env.NODE_ENV === "production";
+}
+
+function matchesSetupCode(provided: string | null): boolean {
+  if (!isSetupCodeRequired()) {
+    return true;
   }
+  const expected = env.SETUP_CODE;
+  if (!expected || !provided) {
+    return false;
+  }
+  const given = Buffer.from(provided);
+  const wanted = Buffer.from(expected);
+  return given.length === wanted.length && timingSafeEqual(given, wanted);
+}
+
+function registrationClosed(): APIError {
+  return new APIError("FORBIDDEN", { message: "El registro está cerrado." });
 }
 
 export const auth = betterAuth({
@@ -49,11 +66,24 @@ export const auth = betterAuth({
     enabled: env.NODE_ENV !== "test",
     storage: "database",
   },
+  hooks: {
+    before: createAuthMiddleware(async (context) => {
+      if (context.path !== SIGN_UP_PATH) {
+        return;
+      }
+      const code = context.headers?.get(SETUP_CODE_HEADER) ?? null;
+      if (!matchesSetupCode(code) || (await countUsers()) > 0) {
+        throw registrationClosed();
+      }
+    }),
+  },
   databaseHooks: {
     user: {
       create: {
         before: async () => {
-          await rejectSignUpWhenOwnerExists();
+          if ((await countUsers()) > 0) {
+            throw registrationClosed();
+          }
         },
       },
     },

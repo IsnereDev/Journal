@@ -235,6 +235,25 @@ describe("changing a habit over time", () => {
     expect(archivedAgain).toEqual({ ok: false, error: "already_archived" });
   });
 
+  it("accepts changes from a device whose day is still the previous one", async () => {
+    const habitId = await createHabit("Leer", daily, wednesday);
+
+    const edited = await habits.updateHabit(
+      userId,
+      habitId,
+      { name: "Leer", icon: null, color: null, weekdays: [1, 3] },
+      tuesday,
+    );
+    const archived = await habits.archiveHabit(userId, habitId, tuesday);
+    const reactivated = await habits.reactivateHabit(userId, habitId, monday);
+    const list = await habits.listHabits(userId, wednesday);
+
+    expect(edited.ok).toBe(true);
+    expect(archived.ok).toBe(true);
+    expect(reactivated.ok).toBe(true);
+    expect(list[0]).toMatchObject({ weekdays: [1, 3], archived: false });
+  });
+
   it("saves a manual order", async () => {
     const first = await createHabit("Primero");
     const second = await createHabit("Segundo");

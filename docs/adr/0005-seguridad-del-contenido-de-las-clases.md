@@ -17,5 +17,6 @@ Cada clase se sirve desde `/contenido-clase/[id]` con esta política:
 
 ## Consecuencias
 
-- Una clase no puede enviar datos a ningún servidor ni leer nada de la aplicación.
+- Una clase no puede leer nada de la aplicación ni de la sesión.
+- Como puede cargar imágenes, tipografías y estilos de otros sitios, un archivo malicioso sí podría revelar a esos sitios su propio contenido y lo que se escriba dentro de él. Las clases las genera el propio dueño, así que se acepta ese riesgo a cambio de que se vean bien. Si se quisiera cerrarlo, basta con quitar `https:` de la política.
 - Si una clase depende de una librería cargada desde una CDN (por ejemplo, Tailwind por script), esa parte no funcionará. La solución es pedir al generador que incluya el código dentro del archivo, o ampliar esta política con una lista de sitios permitidos.

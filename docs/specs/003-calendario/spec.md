@@ -53,9 +53,20 @@
 |---|---|---|
 | 24 | **Dado** un mes, **cuando** lo abro, **entonces** veo cada día con sus actividades y puedo ir a la semana de cualquier día. Es solo de consulta. | E `calendar` |
 
+### Casos límite
+
+| # | Criterio | Prueba |
+|---|---|---|
+| 25 | **Dado** una actividad hecha, **cuando** le quito la fecha, **entonces** vuelve a "Sin fecha" como pendiente en lugar de desaparecer. | I `review-fixes.int` |
+| 26 | **Dado** una serie, **cuando** cambio sus días para "esta y las siguientes", **entonces** no quedan tarjetas pendientes en los días viejos, y las ya hechas se conservan como historia. | I `review-fixes.int` |
+| 27 | **Dado** una serie editada antes, **cuando** elimino toda la serie, **entonces** se borran todos sus tramos; **cuando** la termino desde una fecha, **entonces** también desaparecen los tramos posteriores. | I `review-fixes.int` |
+| 28 | **Dado** una tarjeta de una serie que ya terminó, **cuando** intento editarla o borrarla desde una pestaña vieja, **entonces** se rechaza. | I `review-fixes.int` |
+| 29 | **Dado** una fecha anual imposible (30 de febrero), **cuando** se envía al servidor, **entonces** se rechaza. | I `review-fixes.int` |
+
 ## Supuestos
 
 - Completar una actividad sin fecha le pone la fecha de hoy.
+- Cada operación que toca varias filas (editar o terminar una serie, mover y reordenar) se ejecuta en una sola transacción: o se guarda completa o no se guarda nada.
 - Una repetición solo se guarda en la base de datos cuando se marca, mueve, edita o borra. Las demás se calculan al abrir la semana.
 - Mensual en el día 31: los meses más cortos se saltan. Para "fin de mes" existe la opción "Último día".
 

@@ -4,6 +4,7 @@ import {
   type IsoDate,
   type IsoMonth,
   isoDate,
+  laterOf,
   startOfMonth,
   weekOf,
 } from "@/shared/domain/local-date";
@@ -61,7 +62,7 @@ function summarize(habit: Habit): HabitSummary {
   };
 }
 
-export function createHabitUseCases(habits: HabitRepository) {
+function buildUseCases(habits: HabitRepository) {
   async function getWeek(
     userId: string,
     anyDayOfWeek: IsoDate,
@@ -214,10 +215,16 @@ export function createHabitUseCases(habits: HabitRepository) {
     if (!habit) {
       return err("not_found");
     }
-    if (isArchived(habit)) {
+    const openPeriod = habit.periods.find(
+      (period) => period.archivedOn === null,
+    );
+    if (!openPeriod) {
       return err("already_archived");
     }
-    await habits.closeActivePeriod(habitId, today);
+    await habits.closeActivePeriod(
+      habitId,
+      laterOf(today, openPeriod.startedOn),
+    );
     return ok();
   }
 
@@ -233,7 +240,10 @@ export function createHabitUseCases(habits: HabitRepository) {
     if (!isArchived(habit)) {
       return err("not_archived");
     }
-    await habits.openActivePeriod(habitId, today);
+    const lastArchivedOn = habit.periods
+      .map((period) => period.archivedOn ?? today)
+      .reduce(laterOf, today);
+    await habits.openActivePeriod(habitId, lastArchivedOn);
     return ok();
   }
 
@@ -261,6 +271,36 @@ export function createHabitUseCases(habits: HabitRepository) {
     reactivateHabit,
     reorderHabits,
     deleteHabit,
+  };
+}
+
+type UseCases = ReturnType<typeof buildUseCases>;
+
+export function createHabitUseCases(habits: HabitRepository) {
+  const useCases = buildUseCases(habits);
+
+  function atomic<Arguments extends unknown[], Outcome>(
+    select: (scoped: UseCases) => (...input: Arguments) => Promise<Outcome>,
+  ) {
+    return (...input: Arguments): Promise<Outcome> =>
+      habits.inTransaction((transaction) =>
+        select(buildUseCases(transaction))(...input),
+      );
+  }
+
+  return {
+    getWeek: useCases.getWeek,
+    listHabits: useCases.listHabits,
+    habitExists: useCases.habitExists,
+    getMonthlyReport: useCases.getMonthlyReport,
+    getYearlyReport: useCases.getYearlyReport,
+    createHabit: useCases.createHabit,
+    updateHabit: atomic((scoped) => scoped.updateHabit),
+    setCompletion: atomic((scoped) => scoped.setCompletion),
+    archiveHabit: atomic((scoped) => scoped.archiveHabit),
+    reactivateHabit: atomic((scoped) => scoped.reactivateHabit),
+    reorderHabits: useCases.reorderHabits,
+    deleteHabit: useCases.deleteHabit,
   };
 }
 

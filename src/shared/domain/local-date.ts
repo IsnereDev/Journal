@@ -63,6 +63,10 @@ export function datesBetween(from: IsoDate, to: IsoDate): IsoDate[] {
   return dates;
 }
 
+export function laterOf(first: IsoDate, second: IsoDate): IsoDate {
+  return first > second ? first : second;
+}
+
 export function monthOf(date: IsoDate): IsoMonth {
   return date.slice(0, 7);
 }

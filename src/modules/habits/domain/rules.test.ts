@@ -87,6 +87,12 @@ describe("planScheduleChange", () => {
     );
   });
 
+  it("replaces a version that starts later than today on this device", () => {
+    expect(planScheduleChange(since("2026-12-03"), [1, 3], today)).toBe(
+      "replace_current",
+    );
+  });
+
   it("starts a new version when there is none", () => {
     expect(planScheduleChange(undefined, [1], today)).toBe("start_new");
   });

@@ -31,7 +31,7 @@ const STATUS_COLORS: Record<HabitStatus, string> = {
 
 export async function GET(request: Request): Promise<Response> {
   const user = await getSessionUser();
-  if (!user || !(await hasSecondFactor(user))) {
+  if (!user || !hasSecondFactor(user)) {
     return new Response("No autorizado", { status: 401 });
   }
 

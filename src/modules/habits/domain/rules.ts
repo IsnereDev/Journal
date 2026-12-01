@@ -53,5 +53,5 @@ export function planScheduleChange(
   if (unchanged) {
     return "none";
   }
-  return current.effectiveFrom === today ? "replace_current" : "start_new";
+  return current.effectiveFrom >= today ? "replace_current" : "start_new";
 }

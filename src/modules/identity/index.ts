@@ -1,5 +1,5 @@
 import "server-only";
-import { count, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
@@ -10,9 +10,13 @@ import {
   todayIn,
 } from "@/shared/domain/local-date";
 import { auth, countUsers } from "./infrastructure/auth";
-import { passkey, userSettings } from "./infrastructure/auth-schema";
+import { userSettings } from "./infrastructure/auth-schema";
 
-export { auth } from "./infrastructure/auth";
+export {
+  auth,
+  isSetupCodeRequired,
+  SETUP_CODE_HEADER,
+} from "./infrastructure/auth";
 
 export type SessionUser = {
   readonly id: string;
@@ -62,16 +66,8 @@ export async function ownerExists(): Promise<boolean> {
   return (await countUsers()) > 0;
 }
 
-export async function countPasskeys(userId: string): Promise<number> {
-  const [row] = await db
-    .select({ total: count() })
-    .from(passkey)
-    .where(eq(passkey.userId, userId));
-  return row?.total ?? 0;
-}
-
-export async function hasSecondFactor(user: SessionUser): Promise<boolean> {
-  return user.twoFactorEnabled || (await countPasskeys(user.id)) > 0;
+export function hasSecondFactor(user: SessionUser): boolean {
+  return user.twoFactorEnabled;
 }
 
 export async function requireUser(): Promise<SessionUser> {
@@ -84,7 +80,7 @@ export async function requireUser(): Promise<SessionUser> {
 
 export const requireSecuredUser = cache(async (): Promise<SessionUser> => {
   const user = await requireUser();
-  if (!(await hasSecondFactor(user))) {
+  if (!hasSecondFactor(user)) {
     redirect(SECURE_ACCOUNT_PATH);
   }
   return user;
