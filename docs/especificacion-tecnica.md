@@ -1,6 +1,6 @@
 # Journal — Especificación técnica
 
-**Versión:** 0.2 (respaldos separados del repositorio público; puntos abiertos T1–T3 resueltos)
+**Versión:** 0.3 (ajustada a lo construido en las fases 0 a 6; los cambios respecto al plan están en `docs/adr`)
 **Fecha:** 30 de noviembre de 2026
 **Documentos relacionados:** [especificacion-funcional.md](especificacion-funcional.md) · [nice-to-have.md](nice-to-have.md)
 
@@ -43,7 +43,7 @@ Una sola aplicación **Next.js** que sirve la interfaz y la lógica de servidor,
                                         │ Drizzle ORM (pg)
                          ┌──────────────▼──────────────┐      ┌──────────────────────┐
                          │ PostgreSQL 18               │─────▶│ Respaldo diario      │
-                         │ local: Docker · prod: Neon  │      │ cifrado (sección 9)  │
+                         │ local: integrado · prod: Neon│      │ cifrado (sección 9)  │
                          └─────────────────────────────┘      └──────────────────────┘
 ```
 
@@ -62,8 +62,8 @@ Las versiones exactas se fijan en `package.json` al crear el proyecto y se manti
 | TypeScript | 5.x, modo `strict` | Un solo lenguaje en todo el proyecto; los tipos detectan errores antes de ejecutar. |
 | Node.js | LTS vigente (24 o 26), fijada en `.nvmrc` | Versión con soporte de largo plazo. |
 | Next.js | 16.x (App Router) | Framework más maduro para React; interfaz y servidor en un proyecto. |
-| React | 19.x, con React Compiler | El compilador memoriza los componentes solo: menos código manual de optimización. |
-| pnpm | 11.x | No ejecuta scripts de instalación por defecto y espera 24 horas antes de aceptar versiones recién publicadas (protección contra paquetes maliciosos). |
+| React | 19.x | Server Components y `useOptimistic`. El React Compiler no se activó: no hay un problema de rendimiento que lo justifique todavía. |
+| pnpm | 12.x | No ejecuta scripts de instalación por defecto y espera 24 horas antes de aceptar versiones recién publicadas (protección contra paquetes maliciosos). |
 
 ### 3.2 Interfaz
 
@@ -82,7 +82,7 @@ Las versiones exactas se fijan en `package.json` al crear el proyecto y se manti
 |---|---|
 | PostgreSQL 18 | Motor relacional con más de 30 años de uso. La versión 19 salió el 19/11/2026 y en Neon aún tiene limitaciones; se adopta cuando madure. |
 | Neon (producción) | Postgres administrado, plan gratuito de 1 GB, no pausa el proyecto por inactividad. |
-| Docker Compose (local) | Mismo motor y misma versión que producción. |
+| PostgreSQL integrado (local) | El paquete `embedded-postgres` ejecuta PostgreSQL 18 real sin Docker ni instalación ([ADR 0002](adr/0002-postgresql-integrado-para-desarrollo-y-pruebas.md)). `compose.yaml` queda como alternativa. |
 | Drizzle ORM 0.45 + drizzle-kit | Consultas con tipos y migraciones en archivos SQL versionados. Se migra a la 1.0 cuando sea estable. |
 | Controlador `pg` (node-postgres) | El mismo controlador en local y en producción, para que no haya diferencias de comportamiento. |
 
@@ -107,7 +107,7 @@ Las versiones exactas se fijan en `package.json` al crear el proyecto y se manti
 | Tecnología | Por qué |
 |---|---|
 | Vitest | Pruebas unitarias y de integración. |
-| Testcontainers | Levanta un Postgres real para las pruebas de integración. |
+| PostgreSQL integrado | Cada corrida de pruebas levanta su propio Postgres real y lo borra al terminar. En integración continua se usa un contenedor `postgres:18`. |
 | Playwright | Pruebas de punta a punta en Chromium y WebKit (el motor de Safari en iPhone). |
 | Biome 2 | Revisión de estilo y formato en una herramienta. |
 | dependency-cruiser | Verifica que se respeten las reglas de dependencia entre capas y módulos. |
@@ -168,9 +168,11 @@ journal/
 │  │  ├─ db/                      cliente Drizzle, migraciones
 │  │  ├─ ui/                      sistema de diseño (componentes shadcn)
 │  │  └─ config/                  variables de entorno validadas con Zod
-│  └─ proxy.ts                    cabeceras de seguridad
+│  └─ proxy.ts                    política de seguridad de contenido
+├─ tests/integration/             arranque de la base de datos de pruebas
 ├─ tests/e2e/                     pruebas Playwright
-├─ compose.yaml                   Postgres local
+├─ scripts/                       base de datos local y migraciones
+├─ compose.yaml                   Postgres con Docker (alternativa)
 └─ .github/workflows/             integración continua y respaldos
 ```
 
@@ -183,7 +185,7 @@ Verificadas automáticamente por dependency-cruiser en cada *pull request*:
 1. `domain` no importa nada fuera de `domain` y `shared/domain`. Ni Next.js, ni Drizzle, ni React.
 2. `application` importa solo `domain`.
 3. `infrastructure` y `ui` importan `application` y `domain`.
-4. `app/` importa solo el `index.ts` de cada módulo.
+4. `app/` importa solo el `index.ts` y la carpeta `ui/` de cada módulo ([ADR 0004](adr/0004-las-rutas-usan-la-interfaz-de-cada-modulo.md)).
 5. **Un módulo nunca importa el interior de otro.** Si necesita algo, lo pide por el `index.ts` del otro módulo o reacciona a un evento.
 6. `habits` y `calendar` **no conocen** a `languages`. Es `languages` quien depende de `habits` (sección 4.6).
 
@@ -271,8 +273,8 @@ Tablas que administra Better Auth: `user`, `session`, `account`, `verification`,
 | Tabla | Columnas principales | Notas |
 |---|---|---|
 | `habit` | `id`, `user_id`, `name`, `icon`, `color`, `position` | Cambiar nombre, ícono o color no toca la historia (func. 3.4.4). |
-| `habit_active_period` | `id`, `habit_id`, `started_on`, `ended_on` (nulo = activo) | Un periodo por cada vez que el hábito estuvo activo. Archivar cierra el periodo; reactivar abre otro. |
-| `habit_schedule` | `id`, `habit_id`, `weekdays` (lista de 1–7; los siete = todos los días), `effective_from`, `effective_to` | Una fila por cada versión de la frecuencia. Cambiarla cierra la anterior y abre una nueva. |
+| `habit_active_period` | `id`, `habit_id`, `started_on`, `archived_on` (nulo = activo) | Un periodo por cada vez que el hábito estuvo activo. Archivar cierra el periodo; reactivar abre otro. El día de `archived_on` ya no cuenta. |
+| `habit_schedule` | `id`, `habit_id`, `weekdays` (lista de 1–7; los siete = todos los días), `effective_from`, `replaced_on` | Una fila por cada versión de la frecuencia. Cambiarla cierra la anterior y abre una nueva. Desde el día de `replaced_on` rige la nueva. |
 | `habit_entry` | `habit_id`, `entry_date`, `completed_at`, `source` (`manual` \| `language`) · PK (`habit_id`, `entry_date`) | La existencia de la fila significa "cumplido". Desmarcar borra la fila. |
 
 **Cómo cumple las reglas de datos en el tiempo (func. 3.4):**
@@ -289,6 +291,7 @@ Tablas que administra Better Auth: `user`, `session`, `account`, `verification`,
 - Un día **aplica** a un hábito si cae en un periodo activo y es uno de los días de la semana de su frecuencia vigente.
 - Cumplimiento de un hábito en un periodo: días cumplidos ÷ días que aplicaban.
 - Porcentaje de un día (func. 3.3): hábitos cumplidos ÷ hábitos a los que ese día aplicaba.
+- En los reportes, el día de hoy solo cuenta para un hábito si ya está marcado, para que el mes no baje por algo que aún no vence.
 - En la vista semanal, la casilla de un hábito en un día que no le aplica se muestra deshabilitada.
 
 ### 6.4 Calendario
@@ -456,16 +459,16 @@ Se aplica el **patrón contenedor-presentacional**: los componentes de presentac
 El HTML de las clases viene de fuera de la aplicación, así que se trata como no confiable:
 
 - Se muestra en un `iframe` con `sandbox="allow-scripts"` y sin `allow-same-origin`: el contenido corre en un origen aislado y no puede leer la sesión ni llamar a la aplicación.
-- La ruta que sirve la clase responde con su propia política `Content-Security-Policy: sandbox`, para que el aislamiento se mantenga aunque alguien abra esa dirección directamente.
+- La ruta que sirve la clase responde con su propia política `Content-Security-Policy: sandbox`, para que el aislamiento se mantenga aunque alguien abra esa dirección directamente. La clase no puede cargar scripts de otros sitios ni iniciar conexiones ([ADR 0005](adr/0005-seguridad-del-contenido-de-las-clases.md)).
 - El botón "Marcar como terminada" está fuera del `iframe`.
 
 ### 8.5 Cabeceras
 
-Definidas en `proxy.ts`:
+La política de contenido se define en `src/proxy.ts`; las demás, en `next.config.ts`. Para que cada página reciba su *nonce*, todas se generan en cada petición ([ADR 0001](adr/0001-renderizado-dinamico-para-csp-con-nonce.md)).
 
 | Cabecera | Valor | Protege contra |
 |---|---|---|
-| `Content-Security-Policy` | Estricta, con *nonce* por petición | Ejecución de scripts inyectados |
+| `Content-Security-Policy` | Scripts solo con *nonce* por petición y `strict-dynamic`; estilos en línea permitidos ([ADR 0003](adr/0003-estilos-en-linea-permitidos-en-la-csp.md)) | Ejecución de scripts inyectados |
 | `Strict-Transport-Security` | 2 años, con subdominios | Conexión sin cifrar |
 | `X-Content-Type-Options` | `nosniff` | Interpretación errónea de archivos |
 | `Referrer-Policy` | `strict-origin-when-cross-origin` | Fuga de direcciones |
@@ -484,7 +487,7 @@ Las Server Actions de Next.js ya comparan `Origin` y `Host`, lo que protege cont
 ### 8.7 Cadena de suministro
 
 - `pnpm-lock.yaml` versionado; la integración continua instala con `--frozen-lockfile`.
-- pnpm 11 no instala versiones con menos de 24 horas de publicadas y no ejecuta scripts de instalación salvo los autorizados.
+- pnpm 12 no instala versiones con menos de 24 horas de publicadas y no ejecuta scripts de instalación salvo los autorizados en `pnpm-workspace.yaml`.
 - Dependabot semanal y `pnpm audit` en cada *pull request*.
 - Las *actions* de GitHub se fijan por SHA de commit, y cada flujo declara permisos mínimos.
 - Antes de agregar una dependencia: ¿se puede resolver sin ella?, ¿está mantenida?, ¿cuánto pesa?
@@ -493,7 +496,7 @@ Las Server Actions de Next.js ya comparan `Origin` y `Host`, lo que protege cont
 
 Público da gratis CodeQL, *secret scanning*, *push protection* y minutos ilimitados de Actions. A cambio:
 
-- **El repositorio público contiene solo código y documentación.** La base de datos nunca vive en él: en local está en un volumen de Docker en la máquina del dueño; en producción, en Neon.
+- **El repositorio público contiene solo código y documentación.** La base de datos nunca vive en él: en local está en la carpeta `.local/`, que git ignora; en producción, en Neon.
 - **Ningún dato personal en el repositorio.** Ni datos de prueba reales, ni clases, ni respaldos. Los ejemplos de la especificación funcional (nombres de hábitos y actividades) quedarán visibles: conviene revisarlos antes de publicar.
 - **Ningún flujo del repositorio público toca la base de producción.** Los respaldos se ejecutan desde un repositorio privado aparte (sección 9), porque los registros de ejecución de un repositorio público son visibles para cualquiera.
 - Las pruebas usan siempre datos inventados.
@@ -616,7 +619,7 @@ Ciclo obligatorio en `domain` y `application`:
 | Nivel | Herramienta | Qué prueba | Proporción |
 |---|---|---|---|
 | Unitarias | Vitest | Reglas del dominio: rachas, recurrencias, porcentajes, atrasadas, zonas horarias | La mayoría |
-| Integración | Vitest + Testcontainers | Repositorios contra Postgres real; aislamiento entre usuarios; migraciones | Media |
+| Integración | Vitest + PostgreSQL integrado | Casos de uso y repositorios contra Postgres real; aislamiento entre usuarios; migraciones | Media |
 | Punta a punta | Playwright | Recorridos completos en Chromium de escritorio y WebKit con tamaño de iPhone | Pocas, las críticas |
 
 Casos que el dominio debe cubrir sí o sí: cambio de mes y de año, años bisiestos, día 31 en meses cortos, cambio de horario de verano, viaje entre zonas horarias, semana que cruza dos meses, y los domingos en la racha.
@@ -653,8 +656,8 @@ Una funcionalidad está terminada cuando:
 
 | Entorno | Aplicación | Base de datos | Uso |
 |---|---|---|---|
-| **Local** | `pnpm dev` | Postgres 18 en Docker Compose | Desarrollo diario |
-| **Pruebas** | Vitest / Playwright | Postgres efímero con Testcontainers | Local e integración continua |
+| **Local** | `pnpm dev` | Postgres 18 integrado (`pnpm db:start`) | Desarrollo diario |
+| **Pruebas** | Vitest / Playwright | Postgres efímero: integrado en local, contenedor en integración continua | Local e integración continua |
 | **Vista previa** | Vercel, una por *pull request* | Rama de Neon por *pull request* | Revisar antes de combinar |
 | **Producción** | Vercel | Neon, rama principal | Uso real |
 
@@ -675,8 +678,8 @@ La fase local usa solo la primera y la segunda fila. Vercel y Neon se configuran
 ## 14. Observabilidad
 
 - **Errores:** registros estructurados (JSON) en el servidor, visibles en Vercel. Nunca incluyen contraseñas, *tokens* ni contenido del diario.
-- **Rendimiento:** Vercel Speed Insights.
-- **Salud:** una ruta `/api/health` que confirma conexión con la base.
+- **Rendimiento:** Vercel Speed Insights (se conecta en la fase de despliegue).
+- **Salud:** una ruta `/api/health` que confirma conexión con la base (pendiente, fase de despliegue).
 - No se agrega un servicio externo de monitoreo de errores en la versión 1; se evalúa si los registros de Vercel no alcanzan.
 
 ---
@@ -685,16 +688,18 @@ La fase local usa solo la primera y la segunda fila. Vercel y Neon se configuran
 
 Cada fase termina con todo en verde y utilizable.
 
-| Fase | Contenido | Resultado |
+| Fase | Contenido | Estado |
 |---|---|---|
-| **0. Cimientos** | Repositorio, herramientas, integración continua, Docker, esquema base, autenticación, sistema de diseño y armazón de navegación | Se puede ingresar a una aplicación vacía y segura |
-| **1. Hábitos: semana** | Crear, editar, archivar y ordenar hábitos; vista semanal; navegación entre semanas | Reemplaza la tabla de Notion |
-| **2. Hábitos: reportes** | Reporte mensual y anual, semáforo, mapa de calor, imagen descargable | |
-| **3. Calendario: actividades** | Actividades únicas, importancia, subtareas, "Sin fecha", "Atrasadas", arrastrar y soltar | |
-| **4. Calendario: recurrencia** | Series, ocurrencias virtuales, "solo esta / esta y las siguientes", vista mensual | Reemplaza el calendario de Notion |
-| **5. Idiomas** | Cursos, carga de clases, visor aislado, sesiones, racha, vínculo con hábito | |
-| **6. Hoy y exportación** | Pantalla de inicio, exportar datos, instalación como PWA | Versión 1 funcional completa |
-| **7. Despliegue** | Vercel, Neon, respaldos, prueba de restauración, cabeceras verificadas en producción | Versión 1 en uso real |
+| **0. Cimientos** | Repositorio, herramientas, integración continua, base de datos, esquema, autenticación, sistema de diseño y navegación | Hecha |
+| **1. Hábitos: semana** | Crear, editar, archivar y ordenar hábitos; vista semanal; navegación entre semanas | Hecha |
+| **2. Hábitos: reportes** | Reporte mensual y anual, semáforo, mapa de calor, imagen descargable | Hecha |
+| **3. Calendario: actividades** | Actividades únicas, importancia, subtareas, "Sin fecha", "Atrasadas", arrastrar y soltar | Hecha |
+| **4. Calendario: recurrencia** | Series, ocurrencias virtuales, "solo esta / esta y las siguientes" | Hecha; falta la vista mensual |
+| **5. Idiomas** | Cursos, carga de clases, visor aislado, sesiones, racha, vínculo con hábito | Hecha |
+| **6. Hoy y exportación** | Pantalla de inicio, exportar datos, instalación como PWA | Hecha; la exportación es solo JSON |
+| **7. Despliegue** | Vercel, Neon, respaldos, prueba de restauración, cabeceras verificadas en producción | Pendiente |
+
+**Pendiente dentro de la versión 1:** vista mensual del calendario, exportación en CSV, código QR para la aplicación autenticadora, pantalla de sesiones abiertas, aviso sin conexión, medición de rendimiento con Lighthouse y ruta de salud.
 
 ---
 
@@ -729,6 +734,9 @@ Si la aplicación llegara a tener más usuarios o uso comercial, Vercel Hobby de
 | Guardar la racha como número | Puede desincronizarse de la historia; calcularla es barato. |
 | Seguridad a nivel de fila en Postgres (RLS) | Se evalúa como segunda barrera cuando haya varios usuarios. |
 | Monorepo | Hay una sola aplicación. |
+| *Cache Components* de Next.js | Incompatible con la CSP con *nonce* ([ADR 0001](adr/0001-renderizado-dinamico-para-csp-con-nonce.md)). |
+| Testcontainers y Docker en local | Docker no arranca en la máquina de desarrollo; se usa PostgreSQL integrado ([ADR 0002](adr/0002-postgresql-integrado-para-desarrollo-y-pruebas.md)). |
+| React Compiler | No hay un problema de rendimiento que lo justifique todavía. |
 
 ---
 
@@ -739,6 +747,8 @@ Si la aplicación llegara a tener más usuarios o uso comercial, Vercel Hobby de
 | # | Tema | Opciones | Cuándo se necesita |
 |---|---|---|---|
 | T4 | **Dirección definitiva de la aplicación** | Las passkeys quedan atadas al dominio. Si se cambia de `algo.vercel.app` a un dominio propio, hay que volver a registrarlas | Fase 7 |
+| T6 | **Recursos externos en las clases** | Hoy una clase no puede cargar scripts de otros sitios. Si las clases reales los usan, se amplía la política o se ajusta el generador ([ADR 0005](adr/0005-seguridad-del-contenido-de-las-clases.md)) | Al cargar la primera clase real |
+| T7 | **CodeQL** | Se activa desde la configuración del repositorio en GitHub cuando sea público | Al publicar el repositorio |
 
 ### Decisiones cerradas
 
