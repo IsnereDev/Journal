@@ -3,9 +3,9 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { runMigrations } from "../src/shared/db/migrate";
+import { findFreePort } from "./free-port";
 import { startLocalPostgres } from "./local-postgres";
 
-const DATABASE_PORT = 54330;
 const APP_PORT = process.env.E2E_PORT ?? "3100";
 
 type TestDatabase = { url: string; stop: () => Promise<void> };
@@ -14,7 +14,7 @@ async function startEmbeddedDatabase(): Promise<TestDatabase> {
   const dataDir = mkdtempSync(join(tmpdir(), "journal-e2e-pg-"));
   const database = await startLocalPostgres({
     dataDir,
-    port: DATABASE_PORT,
+    port: await findFreePort(),
     database: "journal_e2e",
     persistent: false,
   });

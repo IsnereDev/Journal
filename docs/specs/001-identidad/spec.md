@@ -36,5 +36,4 @@ Antes de entrar, la cuenta debe activar la verificación en dos pasos con una ap
 ## Pendiente
 
 - Ingreso con passkey sin prueba automatizada: WebKit no permite simular un autenticador. Se prueba a mano.
-- Código QR para configurar la aplicación autenticadora (hoy se copia la clave).
 - Pantalla de sesiones abiertas.

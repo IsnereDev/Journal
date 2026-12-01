@@ -59,10 +59,20 @@ setup("the owner creates the account and protects it", async ({ page }) => {
   await page.getByLabel("Contraseña").fill(OWNER.password);
   await page.getByRole("button", { name: "Continuar" }).click();
 
+  const qrCode = page.getByRole("img", { name: /Código QR/ });
+  await expect(qrCode).toBeVisible();
+  if (process.env.SCREENSHOT_DIR) {
+    await qrCode.screenshot({
+      path: `${process.env.SCREENSHOT_DIR}/qr-autenticador.png`,
+    });
+  }
+
   const secret = await page
     .getByRole("button", { name: /Copiar clave/ })
     .innerText();
-  await page.getByLabel("Código").fill(totpCode(secret.trim()));
+  await page
+    .getByLabel("Código", { exact: true })
+    .fill(totpCode(secret.trim()));
   await page.getByRole("button", { name: "Verificar" }).click();
 
   await expect(page.getByText("Guarda tus códigos de respaldo")).toBeVisible();

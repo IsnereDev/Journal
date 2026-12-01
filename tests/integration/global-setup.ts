@@ -2,10 +2,9 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { TestProject } from "vitest/node";
+import { findFreePort } from "../../scripts/free-port";
 import { startLocalPostgres } from "../../scripts/local-postgres";
 import { runMigrations } from "../../src/shared/db/migrate";
-
-const TEST_PORT = 54329;
 
 export default async function setup(project: TestProject) {
   const externalUrl = process.env.TEST_DATABASE_URL;
@@ -18,7 +17,7 @@ export default async function setup(project: TestProject) {
   const dataDir = mkdtempSync(join(tmpdir(), "journal-test-pg-"));
   const database = await startLocalPostgres({
     dataDir,
-    port: TEST_PORT,
+    port: await findFreePort(),
     database: "journal_test",
     persistent: false,
   });

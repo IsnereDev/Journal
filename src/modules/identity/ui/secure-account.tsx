@@ -20,10 +20,12 @@ import {
 } from "@/shared/ui/components/card";
 import { Input } from "@/shared/ui/components/input";
 import { Label } from "@/shared/ui/components/label";
+import { QrCode } from "@/shared/ui/qr-code";
 import { authClient } from "./auth-client";
 import { passkeyErrorMessage } from "./passkey-error";
 
 type TotpSetup = {
+  readonly uri: string;
   readonly secret: string;
   readonly backupCodes: readonly string[];
 };
@@ -75,6 +77,7 @@ export function SecureAccount({
       return;
     }
     setSetup({
+      uri: result.data.totpURI,
       secret: secretFrom(result.data.totpURI),
       backupCodes: result.data.backupCodes,
     });
@@ -202,11 +205,16 @@ export function SecureAccount({
         <CardHeader>
           <CardTitle className="text-xl">Conecta tu autenticador</CardTitle>
           <CardDescription>
-            En tu aplicación autenticadora, agrega una cuenta con esta clave y
-            escribe el código de 6 dígitos que te muestre.
+            Escanea el código con tu aplicación autenticadora, o copia la clave,
+            y escribe el código de 6 dígitos que te muestre.
           </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-4">
+          <QrCode
+            value={setup.uri}
+            label="Código QR para la aplicación autenticadora"
+            className="mx-auto size-48 rounded-lg"
+          />
           <button
             type="button"
             onClick={() => copy(setup.secret)}

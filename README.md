@@ -30,7 +30,7 @@ pnpm db:migrate
 pnpm dev
 ```
 
-Abre <http://localhost:3000>. La primera vez te pide crear tu cuenta; después el registro queda cerrado.
+Abre <http://localhost:3000>. La primera vez te pide crear tu cuenta y activar la verificación en dos pasos: ten a mano una aplicación autenticadora en el teléfono. Después el registro queda cerrado.
 
 En producción también hace falta `SETUP_CODE` (16 caracteres o más): es el código que se pide al crear la cuenta, para que nadie la cree antes que tú.
 
@@ -91,4 +91,4 @@ SCREENSHOT_DIR=./capturas pnpm exec playwright test zz-screenshots
 
 ## Estado
 
-Funcional en local. Pendiente de la primera versión: exportación en CSV, código QR para la aplicación autenticadora y el despliegue (Vercel, Neon y respaldos).
+Funcional en local. Pendiente de la primera versión: exportación en CSV, pantalla de sesiones abiertas y el despliegue (Vercel, Neon y respaldos).

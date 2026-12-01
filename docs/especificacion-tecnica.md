@@ -701,7 +701,7 @@ Cada fase termina con todo en verde y utilizable.
 | **6. Hoy y exportación** | Pantalla de inicio, exportar datos, instalación como PWA | Hecha; la exportación es solo JSON |
 | **7. Despliegue** | Vercel, Neon, respaldos, prueba de restauración, cabeceras verificadas en producción | Pendiente |
 
-**Pendiente dentro de la versión 1:** exportación en CSV, código QR para la aplicación autenticadora, pantalla de sesiones abiertas y medición de rendimiento con Lighthouse.
+**Pendiente dentro de la versión 1:** exportación en CSV, pantalla de sesiones abiertas y medición de rendimiento con Lighthouse.
 
 ---
 
