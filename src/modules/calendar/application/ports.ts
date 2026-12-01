@@ -1,0 +1,104 @@
+import type { IsoDate } from "@/shared/domain/local-date";
+import type { Activity, ActivityContent, Series } from "../domain/activity";
+
+export type DateRange = {
+  readonly from: IsoDate;
+  readonly to: IsoDate;
+};
+
+export type NewActivity = ActivityContent & {
+  readonly scheduledDate: IsoDate | null;
+  readonly seriesId: string | null;
+  readonly occurrenceDate: IsoDate | null;
+  readonly subtaskTitles: readonly string[];
+};
+
+export type ActivityPatch = Partial<ActivityContent> & {
+  readonly scheduledDate?: IsoDate | null;
+  readonly completed?: boolean;
+  readonly cancelled?: boolean;
+};
+
+export type NewSeries = ActivityContent & {
+  readonly rrule: string;
+  readonly startsOn: IsoDate;
+  readonly endsOn: IsoDate | null;
+  readonly previousSeriesId: string | null;
+  readonly subtaskTitles: readonly string[];
+};
+
+export type SeriesPatch = Partial<ActivityContent> & {
+  readonly rrule?: string;
+  readonly endsOn?: IsoDate | null;
+};
+
+export type ActivityPosition = {
+  readonly activityId: string;
+  readonly position: number;
+};
+
+export interface CalendarRepository {
+  listActivities(userId: string, range: DateRange): Promise<Activity[]>;
+  listOverdue(userId: string, before: IsoDate): Promise<Activity[]>;
+  listUndated(userId: string): Promise<Activity[]>;
+  listSeries(userId: string, range: DateRange): Promise<Series[]>;
+  findActivity(userId: string, activityId: string): Promise<Activity | null>;
+  findOccurrence(
+    userId: string,
+    seriesId: string,
+    date: IsoDate,
+  ): Promise<Activity | null>;
+  findSeries(userId: string, seriesId: string): Promise<Series | null>;
+  insertActivity(userId: string, activity: NewActivity): Promise<string>;
+  updateActivity(
+    userId: string,
+    activityId: string,
+    patch: ActivityPatch,
+  ): Promise<void>;
+  deleteActivity(userId: string, activityId: string): Promise<void>;
+  insertSeries(userId: string, series: NewSeries): Promise<string>;
+  updateSeries(
+    userId: string,
+    seriesId: string,
+    patch: SeriesPatch,
+  ): Promise<void>;
+  replaceSeriesSubtasks(
+    userId: string,
+    seriesId: string,
+    titles: readonly string[],
+  ): Promise<void>;
+  deleteSeries(userId: string, seriesId: string): Promise<void>;
+  deleteOccurrencesFrom(
+    userId: string,
+    seriesId: string,
+    from: IsoDate,
+  ): Promise<void>;
+  moveOccurrencesToSeries(
+    userId: string,
+    fromSeriesId: string,
+    toSeriesId: string,
+    from: IsoDate,
+  ): Promise<void>;
+  updatePendingOccurrences(
+    userId: string,
+    seriesId: string,
+    from: IsoDate,
+    content: ActivityContent,
+  ): Promise<void>;
+  savePositions(
+    userId: string,
+    positions: readonly ActivityPosition[],
+  ): Promise<void>;
+  addSubtask(userId: string, activityId: string, title: string): Promise<void>;
+  setSubtaskCompleted(
+    userId: string,
+    activityId: string,
+    position: number,
+    completed: boolean,
+  ): Promise<void>;
+  deleteSubtask(
+    userId: string,
+    activityId: string,
+    position: number,
+  ): Promise<void>;
+}
