@@ -81,6 +81,10 @@ export function createHabitUseCases(habits: HabitRepository) {
       .map((habit) => summarize(habit));
   }
 
+  async function habitExists(userId: string, habitId: string) {
+    return (await habits.findById(userId, habitId)) !== null;
+  }
+
   async function getMonthlyReport(
     userId: string,
     month: IsoMonth,
@@ -244,6 +248,7 @@ export function createHabitUseCases(habits: HabitRepository) {
   return {
     getWeek,
     listHabits,
+    habitExists,
     getMonthlyReport,
     getYearlyReport,
     createHabit,
