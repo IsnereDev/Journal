@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
+import { untilSaved } from "./support/saved";
 
 const TIME_ZONE = "America/Bogota";
 
@@ -42,7 +43,7 @@ test("add an activity to today and complete it", async ({ page }, testInfo) => {
   const check = card(page, title).getByRole("checkbox", {
     name: `Completar ${title}`,
   });
-  await check.click();
+  await untilSaved(page, () => check.click());
   await expect(check).toHaveAttribute("aria-checked", "true");
 
   await page.reload();
@@ -189,7 +190,7 @@ test("a card can be dragged to another day", async ({ page }, testInfo) => {
     destination.y + destination.height / 2,
     { steps: 15 },
   );
-  await page.mouse.up();
+  await untilSaved(page, () => page.mouse.up());
 
   await expect(card(targetColumn, title)).toBeVisible();
   await expect(card(todayColumn(page), title)).toHaveCount(0);

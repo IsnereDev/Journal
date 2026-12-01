@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { untilSaved } from "./support/saved";
 
 function uniqueName(prefix: string, project: string): string {
   return `${prefix} ${project} ${Date.now().toString(36)}`;
@@ -26,7 +27,7 @@ test("create a habit, mark it today and see the progress change", async ({
   await expect(check).toBeVisible();
   await expect(check).toHaveAttribute("aria-checked", "false");
 
-  await check.click();
+  await untilSaved(page, () => check.click());
   await expect(check).toHaveAttribute("aria-checked", "true");
 
   await page.reload();

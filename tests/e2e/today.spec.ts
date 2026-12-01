@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { untilSaved } from "./support/saved";
 
 const TIME_ZONE = "America/Bogota";
 
@@ -43,8 +44,8 @@ test("habits and activities can be completed from the today screen", async ({
   const activityCheck = page.getByRole("checkbox", {
     name: `Completar ${activity}`,
   });
-  await habitCheck.click();
-  await activityCheck.click();
+  await untilSaved(page, () => habitCheck.click());
+  await untilSaved(page, () => activityCheck.click());
   await expect(habitCheck).toHaveAttribute("aria-checked", "true");
   await expect(activityCheck).toHaveAttribute("aria-checked", "true");
 
