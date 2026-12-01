@@ -225,8 +225,8 @@ describe("normalizeRecurrence", () => {
       ok: true,
       value: { kind: "monthly", days: [1, 15] },
     });
-    expect(
-      normalizeRecurrence({ kind: "yearly", month: 3, day: 12 }).ok,
-    ).toBe(true);
+    expect(normalizeRecurrence({ kind: "yearly", month: 3, day: 12 }).ok).toBe(
+      true,
+    );
   });
 });

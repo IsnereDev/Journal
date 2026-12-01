@@ -101,7 +101,10 @@ function aggregate(
   return completionOf(done, applicable);
 }
 
-function deltaBetween(current: Completion, previous: Completion): number | null {
+function deltaBetween(
+  current: Completion,
+  previous: Completion,
+): number | null {
   if (current.percent === null || previous.percent === null) {
     return null;
   }
@@ -183,7 +186,10 @@ export function monthlyReport(input: {
       .filter((date) => date <= today)
       .map((date) => ({ date, completion: aggregate(habits, [date], today) })),
     weekdays,
-    bestWeekday: extremeWeekday(weekdays, (candidate, best) => candidate > best),
+    bestWeekday: extremeWeekday(
+      weekdays,
+      (candidate, best) => candidate > best,
+    ),
     worstWeekday: extremeWeekday(
       weekdays,
       (candidate, best) => candidate < best,

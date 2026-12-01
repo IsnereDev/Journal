@@ -9,24 +9,19 @@ import type {
   NewHabit,
 } from "../application/ports";
 import type { ActivePeriod, Habit, Schedule } from "../domain/habit";
-import {
-  habit,
-  habitActivePeriod,
-  habitEntry,
-  habitSchedule,
-} from "./schema";
+import { habit, habitActivePeriod, habitEntry, habitSchedule } from "./schema";
 
 type HabitRow = typeof habit.$inferSelect;
 
 function groupBy<Row, Value>(
   rows: readonly Row[],
   keyOf: (row: Row) => string,
-  valueOf: (row: Row) => Value,
+  toValue: (row: Row) => Value,
 ): Map<string, Value[]> {
   const groups = new Map<string, Value[]>();
   for (const row of rows) {
     const group = groups.get(keyOf(row)) ?? [];
-    group.push(valueOf(row));
+    group.push(toValue(row));
     groups.set(keyOf(row), group);
   }
   return groups;

@@ -7,8 +7,8 @@ import {
   type Series,
 } from "./activity";
 import {
-  aSeries,
   anActivity,
+  aSeries,
   FIXTURE_ACTIVITY_ID,
   FIXTURE_SERIES_ID,
 } from "./calendar.fixtures";
@@ -122,8 +122,14 @@ describe("overdue activities", () => {
 
   it("do not include today's or future activities", () => {
     const week = build([
-      anActivity({ id: "00000000-0000-7000-8000-000000000001", date: "2026-12-02" }),
-      anActivity({ id: "00000000-0000-7000-8000-000000000002", date: "2026-12-05" }),
+      anActivity({
+        id: "00000000-0000-7000-8000-000000000001",
+        date: "2026-12-02",
+      }),
+      anActivity({
+        id: "00000000-0000-7000-8000-000000000002",
+        date: "2026-12-05",
+      }),
     ]);
 
     expect(week.overdue).toEqual([]);
@@ -131,11 +137,22 @@ describe("overdue activities", () => {
 
   it("list the oldest first", () => {
     const week = build([
-      anActivity({ id: "00000000-0000-7000-8000-000000000001", title: "Reciente", date: "2026-12-01" }),
-      anActivity({ id: "00000000-0000-7000-8000-000000000002", title: "Vieja", date: "2026-10-15" }),
+      anActivity({
+        id: "00000000-0000-7000-8000-000000000001",
+        title: "Reciente",
+        date: "2026-12-01",
+      }),
+      anActivity({
+        id: "00000000-0000-7000-8000-000000000002",
+        title: "Vieja",
+        date: "2026-10-15",
+      }),
     ]);
 
-    expect(week.overdue.map((item) => item.title)).toEqual(["Vieja", "Reciente"]);
+    expect(week.overdue.map((item) => item.title)).toEqual([
+      "Vieja",
+      "Reciente",
+    ]);
   });
 
   it("recognise an overdue activity", () => {
@@ -162,12 +179,20 @@ describe("order within a day", () => {
 
   it("puts timed activities first by hour, then the rest by creation", () => {
     const week = build([
-      anActivity({ id: first, title: "Sin hora", createdAt: "2026-11-01T08:00:00.000Z" }),
+      anActivity({
+        id: first,
+        title: "Sin hora",
+        createdAt: "2026-11-01T08:00:00.000Z",
+      }),
       anActivity({ id: second, title: "Tarde", startTime: "18:00" }),
       anActivity({ id: third, title: "Mañana", startTime: "08:00" }),
     ]);
 
-    expect(titlesOn(week, "2026-12-02")).toEqual(["Mañana", "Tarde", "Sin hora"]);
+    expect(titlesOn(week, "2026-12-02")).toEqual([
+      "Mañana",
+      "Tarde",
+      "Sin hora",
+    ]);
   });
 
   it("respects a manual order and sends new cards to the end", () => {
@@ -177,7 +202,11 @@ describe("order within a day", () => {
       anActivity({ id: third, title: "Primera", position: 0 }),
     ]);
 
-    expect(titlesOn(week, "2026-12-02")).toEqual(["Primera", "Segunda", "Nueva"]);
+    expect(titlesOn(week, "2026-12-02")).toEqual([
+      "Primera",
+      "Segunda",
+      "Nueva",
+    ]);
   });
 });
 
@@ -255,7 +284,11 @@ describe("normalizeContent", () => {
   });
 
   it("accepts an activity without any time", () => {
-    const result = normalizeContent({ ...content, startTime: null, endTime: "" });
+    const result = normalizeContent({
+      ...content,
+      startTime: null,
+      endTime: "",
+    });
 
     expect(result.ok).toBe(true);
   });

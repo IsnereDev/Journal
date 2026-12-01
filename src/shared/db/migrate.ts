@@ -3,7 +3,9 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { Pool } from "pg";
 
-const migrationsFolder = fileURLToPath(new URL("./migrations", import.meta.url));
+const migrationsFolder = fileURLToPath(
+  new URL("./migrations", import.meta.url),
+);
 
 export async function runMigrations(connectionString: string): Promise<void> {
   const pool = new Pool({ connectionString, max: 1 });

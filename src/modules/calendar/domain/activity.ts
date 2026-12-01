@@ -50,7 +50,9 @@ export type ContentError = "invalid_title" | "invalid_time";
 const TITLE_MAX_LENGTH = 120;
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
 
-function normalizeTime(time: string | null): Result<string | null, ContentError> {
+function normalizeTime(
+  time: string | null,
+): Result<string | null, ContentError> {
   if (time === null || time === "") {
     return ok(null);
   }

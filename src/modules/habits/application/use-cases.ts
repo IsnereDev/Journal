@@ -75,7 +75,10 @@ export function createHabitUseCases(habits: HabitRepository) {
   }
 
   async function listHabits(userId: string, today: IsoDate) {
-    const all = await habits.listWithEntries(userId, { from: today, to: today });
+    const all = await habits.listWithEntries(userId, {
+      from: today,
+      to: today,
+    });
     return all
       .toSorted((a, b) => a.position - b.position)
       .map((habit) => summarize(habit));

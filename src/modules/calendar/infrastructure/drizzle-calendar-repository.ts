@@ -83,7 +83,9 @@ function activityColumns(patch: ActivityPatch) {
 export function createDrizzleCalendarRepository(
   db: Database,
 ): CalendarRepository {
-  async function withSubtasks(rows: readonly ActivityRow[]): Promise<Activity[]> {
+  async function withSubtasks(
+    rows: readonly ActivityRow[],
+  ): Promise<Activity[]> {
     const ids = rows.map((row) => row.id);
     if (ids.length === 0) {
       return [];
@@ -335,9 +337,11 @@ export function createDrizzleCalendarRepository(
           .delete(activitySeriesSubtask)
           .where(eq(activitySeriesSubtask.seriesId, seriesId));
         if (titles.length > 0) {
-          await tx.insert(activitySeriesSubtask).values(
-            titles.map((title, position) => ({ seriesId, title, position })),
-          );
+          await tx
+            .insert(activitySeriesSubtask)
+            .values(
+              titles.map((title, position) => ({ seriesId, title, position })),
+            );
         }
       });
     },

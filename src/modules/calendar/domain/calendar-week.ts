@@ -161,7 +161,9 @@ export function buildCalendarWeek(input: {
     days: dates.map((date) => ({
       date,
       isToday: date === today,
-      items: scheduled.filter((item) => item.date === date).toSorted(byDayOrder),
+      items: scheduled
+        .filter((item) => item.date === date)
+        .toSorted(byDayOrder),
     })),
     overdue: overdue
       .map(itemFromActivity)

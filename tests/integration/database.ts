@@ -4,7 +4,7 @@ import { afterAll, inject } from "vitest";
 import type { Database } from "@/shared/db/client";
 import * as schema from "@/shared/db/schema";
 
-export function useTestDatabase(): Database {
+export function connectTestDatabase(): Database {
   const pool = new Pool({ connectionString: inject("databaseUrl"), max: 3 });
   afterAll(async () => {
     await pool.end();

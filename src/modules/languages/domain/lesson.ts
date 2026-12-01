@@ -9,7 +9,10 @@ export type LessonSummary = {
   readonly completedDates: readonly IsoDate[];
 };
 
-export type LessonError = "invalid_title" | "empty_content" | "content_too_large";
+export type LessonError =
+  | "invalid_title"
+  | "empty_content"
+  | "content_too_large";
 
 export const LESSON_MAX_BYTES = 2 * 1024 * 1024;
 const TITLE_MAX_LENGTH = 120;

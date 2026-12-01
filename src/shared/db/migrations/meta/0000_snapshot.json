@@ -160,12 +160,8 @@
           "name": "activity_user_id_user_id_fk",
           "tableFrom": "activity",
           "tableTo": "user",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -173,12 +169,8 @@
           "name": "activity_series_id_activity_series_id_fk",
           "tableFrom": "activity",
           "tableTo": "activity_series",
-          "columnsFrom": [
-            "series_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["series_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -188,10 +180,7 @@
         "activity_series_occurrence_unique": {
           "name": "activity_series_occurrence_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "series_id",
-            "occurrence_date"
-          ]
+          "columns": ["series_id", "occurrence_date"]
         }
       },
       "policies": {},
@@ -332,12 +321,8 @@
           "name": "activity_series_user_id_user_id_fk",
           "tableFrom": "activity_series",
           "tableTo": "user",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -345,12 +330,8 @@
           "name": "activity_series_previous_series_id_activity_series_id_fk",
           "tableFrom": "activity_series",
           "tableTo": "activity_series",
-          "columnsFrom": [
-            "previous_series_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["previous_series_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -437,12 +418,8 @@
           "name": "activity_series_subtask_series_id_activity_series_id_fk",
           "tableFrom": "activity_series_subtask",
           "tableTo": "activity_series",
-          "columnsFrom": [
-            "series_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["series_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -526,12 +503,8 @@
           "name": "activity_subtask_activity_id_activity_id_fk",
           "tableFrom": "activity_subtask",
           "tableTo": "activity",
-          "columnsFrom": [
-            "activity_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["activity_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -621,12 +594,8 @@
           "name": "habit_user_id_user_id_fk",
           "tableFrom": "habit",
           "tableTo": "user",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -714,12 +683,8 @@
           "name": "habit_active_period_habit_id_habit_id_fk",
           "tableFrom": "habit_active_period",
           "tableTo": "habit",
-          "columnsFrom": [
-            "habit_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["habit_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -773,12 +738,8 @@
           "name": "habit_entry_habit_id_habit_id_fk",
           "tableFrom": "habit_entry",
           "tableTo": "habit",
-          "columnsFrom": [
-            "habit_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["habit_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -786,10 +747,7 @@
       "compositePrimaryKeys": {
         "habit_entry_habit_id_entry_date_pk": {
           "name": "habit_entry_habit_id_entry_date_pk",
-          "columns": [
-            "habit_id",
-            "entry_date"
-          ]
+          "columns": ["habit_id", "entry_date"]
         }
       },
       "uniqueConstraints": {},
@@ -875,12 +833,8 @@
           "name": "habit_schedule_habit_id_habit_id_fk",
           "tableFrom": "habit_schedule",
           "tableTo": "habit",
-          "columnsFrom": [
-            "habit_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["habit_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1007,12 +961,8 @@
           "name": "account_user_id_user_id_fk",
           "tableFrom": "account",
           "tableTo": "user",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1132,12 +1082,8 @@
           "name": "passkey_user_id_user_id_fk",
           "tableFrom": "passkey",
           "tableTo": "user",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1185,9 +1131,7 @@
         "rate_limit_key_unique": {
           "name": "rate_limit_key_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "key"
-          ]
+          "columns": ["key"]
         }
       },
       "policies": {},
@@ -1271,12 +1215,8 @@
           "name": "session_user_id_user_id_fk",
           "tableFrom": "session",
           "tableTo": "user",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1286,9 +1226,7 @@
         "session_token_unique": {
           "name": "session_token_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "token"
-          ]
+          "columns": ["token"]
         }
       },
       "policies": {},
@@ -1382,12 +1320,8 @@
           "name": "two_factor_user_id_user_id_fk",
           "tableFrom": "two_factor",
           "tableTo": "user",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1463,9 +1397,7 @@
         "user_email_unique": {
           "name": "user_email_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "email"
-          ]
+          "columns": ["email"]
         }
       },
       "policies": {},
@@ -1517,12 +1449,8 @@
           "name": "user_settings_user_id_user_id_fk",
           "tableFrom": "user_settings",
           "tableTo": "user",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1680,12 +1608,8 @@
           "name": "language_course_user_id_user_id_fk",
           "tableFrom": "language_course",
           "tableTo": "user",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1724,12 +1648,8 @@
           "name": "language_course_habit_link_course_id_language_course_id_fk",
           "tableFrom": "language_course_habit_link",
           "tableTo": "language_course",
-          "columnsFrom": [
-            "course_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["course_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -1737,12 +1657,8 @@
           "name": "language_course_habit_link_habit_id_habit_id_fk",
           "tableFrom": "language_course_habit_link",
           "tableTo": "habit",
-          "columnsFrom": [
-            "habit_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["habit_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1844,12 +1760,8 @@
           "name": "language_lesson_course_id_language_course_id_fk",
           "tableFrom": "language_lesson",
           "tableTo": "language_course",
-          "columnsFrom": [
-            "course_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["course_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1925,12 +1837,8 @@
           "name": "language_study_session_course_id_language_course_id_fk",
           "tableFrom": "language_study_session",
           "tableTo": "language_course",
-          "columnsFrom": [
-            "course_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["course_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -1938,12 +1846,8 @@
           "name": "language_study_session_lesson_id_language_lesson_id_fk",
           "tableFrom": "language_study_session",
           "tableTo": "language_lesson",
-          "columnsFrom": [
-            "lesson_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["lesson_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1953,11 +1857,7 @@
         "language_study_session_unique": {
           "name": "language_study_session_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "course_id",
-            "lesson_id",
-            "study_date"
-          ]
+          "columns": ["course_id", "lesson_id", "study_date"]
         }
       },
       "policies": {},
@@ -1969,19 +1869,12 @@
     "public.activity_importance": {
       "name": "activity_importance",
       "schema": "public",
-      "values": [
-        "important",
-        "normal",
-        "low"
-      ]
+      "values": ["important", "normal", "low"]
     },
     "public.habit_entry_source": {
       "name": "habit_entry_source",
       "schema": "public",
-      "values": [
-        "manual",
-        "language"
-      ]
+      "values": ["manual", "language"]
     }
   },
   "schemas": {},

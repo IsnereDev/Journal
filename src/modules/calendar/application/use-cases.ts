@@ -1,8 +1,4 @@
-import {
-  addDays,
-  type IsoDate,
-  weekOf,
-} from "@/shared/domain/local-date";
+import { addDays, type IsoDate, weekOf } from "@/shared/domain/local-date";
 import { err, ok, type Result } from "@/shared/domain/result";
 import {
   type Activity,

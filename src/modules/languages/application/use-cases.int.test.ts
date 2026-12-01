@@ -3,14 +3,14 @@ import { createHabitUseCases } from "@/modules/habits/application/use-cases";
 import { createDrizzleHabitRepository } from "@/modules/habits/infrastructure/drizzle-habit-repository";
 import { isoDate } from "@/shared/domain/local-date";
 import {
+  connectTestDatabase,
   createTestUser,
-  useTestDatabase,
 } from "../../../../tests/integration/database";
 import { createDrizzleLanguageRepository } from "../infrastructure/drizzle-language-repository";
 import { createLinkedHabits } from "../infrastructure/habit-link-adapter";
 import { createLanguageUseCases } from "./use-cases";
 
-const db = useTestDatabase();
+const db = connectTestDatabase();
 const habits = createHabitUseCases(createDrizzleHabitRepository(db));
 const languages = createLanguageUseCases(
   createDrizzleLanguageRepository(db),
@@ -293,7 +293,9 @@ describe("isolation between users", () => {
 
     expect(results.every((result) => !result.ok)).toBe(true);
     expect(await languages.listCourses(stranger)).toEqual([]);
-    expect(await languages.getDashboard(stranger, courseId, wednesday)).toBeNull();
+    expect(
+      await languages.getDashboard(stranger, courseId, wednesday),
+    ).toBeNull();
     expect((await dashboard()).lessons).toHaveLength(1);
     expect((await dashboard()).streak.current).toBe(0);
   });

@@ -35,7 +35,10 @@ describe("lessonForToday", () => {
 
   it("opens the next pending lesson when the week has several", () => {
     const lessons = [
-      aLesson("first", "2026-11-30", { position: 0, completed: ["2026-12-02"] }),
+      aLesson("first", "2026-11-30", {
+        position: 0,
+        completed: ["2026-12-02"],
+      }),
       aLesson("second", "2026-11-30", { position: 1 }),
     ];
 
@@ -44,15 +47,24 @@ describe("lessonForToday", () => {
 
   it("reopens the first lesson once all of the week were done today", () => {
     const lessons = [
-      aLesson("first", "2026-11-30", { position: 0, completed: ["2026-12-02"] }),
-      aLesson("second", "2026-11-30", { position: 1, completed: ["2026-12-02"] }),
+      aLesson("first", "2026-11-30", {
+        position: 0,
+        completed: ["2026-12-02"],
+      }),
+      aLesson("second", "2026-11-30", {
+        position: 1,
+        completed: ["2026-12-02"],
+      }),
     ];
 
     expect(lessonForToday(lessons, today)?.id).toBe("first");
   });
 
   it("falls back to the most recent lesson when this week has none", () => {
-    const lessons = [aLesson("older", "2026-11-09"), aLesson("recent", "2026-11-23")];
+    const lessons = [
+      aLesson("older", "2026-11-09"),
+      aLesson("recent", "2026-11-23"),
+    ];
 
     expect(lessonForToday(lessons, today)?.id).toBe("recent");
   });
@@ -68,10 +80,12 @@ describe("lessonForToday", () => {
 
 describe("validateLesson", () => {
   it("accepts a lesson and trims its title", () => {
-    expect(validateLesson({ title: " Week 12 ", html: "<h1>Hi</h1>" })).toEqual({
-      ok: true,
-      value: { title: "Week 12", html: "<h1>Hi</h1>" },
-    });
+    expect(validateLesson({ title: " Week 12 ", html: "<h1>Hi</h1>" })).toEqual(
+      {
+        ok: true,
+        value: { title: "Week 12", html: "<h1>Hi</h1>" },
+      },
+    );
   });
 
   it("rejects a blank title", () => {

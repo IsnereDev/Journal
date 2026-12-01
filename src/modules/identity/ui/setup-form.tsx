@@ -1,0 +1,99 @@
+"use client";
+
+import { Loader2Icon } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { type FormEvent, useState } from "react";
+import { Button } from "@/shared/ui/components/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/shared/ui/components/card";
+import { Input } from "@/shared/ui/components/input";
+import { Label } from "@/shared/ui/components/label";
+import { authClient } from "./auth-client";
+
+const MIN_PASSWORD_LENGTH = 12;
+const GENERIC_ERROR = "No se pudo crear la cuenta. Revisa los datos.";
+
+export function SetupForm({ nextPath }: { nextPath: string }) {
+  const router = useRouter();
+  const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+
+  async function createOwner(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    setPending(true);
+    setError(null);
+    const result = await authClient.signUp.email({
+      name: String(form.get("name") ?? "").trim(),
+      email: String(form.get("email") ?? "").trim(),
+      password: String(form.get("password") ?? ""),
+    });
+    setPending(false);
+    if (result.error) {
+      setError(result.error.message ?? GENERIC_ERROR);
+      return;
+    }
+    router.replace(nextPath);
+    router.refresh();
+  }
+
+  return (
+    <Card className="shadow-soft">
+      <CardHeader>
+        <CardTitle className="text-xl">Crea tu cuenta</CardTitle>
+        <CardDescription>
+          Es la única cuenta de esta aplicación. Después de crearla, el registro
+          queda cerrado.
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <form onSubmit={createOwner} className="grid gap-4">
+          <div className="grid gap-2">
+            <Label htmlFor="name">Nombre</Label>
+            <Input id="name" name="name" autoComplete="name" required />
+          </div>
+          <div className="grid gap-2">
+            <Label htmlFor="email">Correo</Label>
+            <Input
+              id="email"
+              name="email"
+              type="email"
+              autoComplete="username"
+              required
+            />
+          </div>
+          <div className="grid gap-2">
+            <Label htmlFor="password">Contraseña</Label>
+            <Input
+              id="password"
+              name="password"
+              type="password"
+              autoComplete="new-password"
+              minLength={MIN_PASSWORD_LENGTH}
+              aria-describedby="password-hint"
+              required
+            />
+            <p id="password-hint" className="text-xs text-muted-foreground">
+              Mínimo {MIN_PASSWORD_LENGTH} caracteres. Se comprueba que no haya
+              aparecido en filtraciones conocidas.
+            </p>
+          </div>
+          {error ? (
+            <p role="alert" className="text-sm text-destructive">
+              {error}
+            </p>
+          ) : null}
+          <Button type="submit" size="lg" disabled={pending}>
+            {pending ? <Loader2Icon className="animate-spin" /> : null}
+            Crear cuenta
+          </Button>
+        </form>
+      </CardContent>
+    </Card>
+  );
+}

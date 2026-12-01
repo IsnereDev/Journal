@@ -1,15 +1,15 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { isoDate } from "@/shared/domain/local-date";
 import {
+  connectTestDatabase,
   createTestUser,
-  useTestDatabase,
 } from "../../../../tests/integration/database";
 import type { ActivityContent } from "../domain/activity";
 import type { CalendarWeek } from "../domain/calendar-week";
 import { createDrizzleCalendarRepository } from "../infrastructure/drizzle-calendar-repository";
 import { createCalendarUseCases, type Repeat } from "./use-cases";
 
-const db = useTestDatabase();
+const db = connectTestDatabase();
 const calendar = createCalendarUseCases(createDrizzleCalendarRepository(db));
 
 const monday = isoDate("2026-11-30");
@@ -553,7 +553,12 @@ describe("isolation between users", () => {
       calendar.setCompleted(stranger, uniqueKey, true, today),
       calendar.setCompleted(stranger, recurringKey, true, today),
       calendar.moveItem(stranger, uniqueKey, friday, [uniqueKey]),
-      calendar.updateItem(stranger, uniqueKey, { content: content("X") }, "this"),
+      calendar.updateItem(
+        stranger,
+        uniqueKey,
+        { content: content("X") },
+        "this",
+      ),
       calendar.updateItem(
         stranger,
         recurringKey,

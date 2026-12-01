@@ -1,10 +1,13 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { isoDate } from "@/shared/domain/local-date";
-import { createTestUser, useTestDatabase } from "../../../../tests/integration/database";
+import {
+  connectTestDatabase,
+  createTestUser,
+} from "../../../../tests/integration/database";
 import { createDrizzleHabitRepository } from "../infrastructure/drizzle-habit-repository";
 import { createHabitUseCases } from "./use-cases";
 
-const db = useTestDatabase();
+const db = connectTestDatabase();
 const habits = createHabitUseCases(createDrizzleHabitRepository(db));
 
 const monday = isoDate("2026-11-30");

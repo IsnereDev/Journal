@@ -156,7 +156,10 @@ export function createDrizzleLanguageRepository(
           eq(languageCourse.id, languageLesson.courseId),
         )
         .where(
-          and(eq(languageLesson.id, lessonId), eq(languageCourse.userId, userId)),
+          and(
+            eq(languageLesson.id, lessonId),
+            eq(languageCourse.userId, userId),
+          ),
         );
       return row ?? null;
     },
