@@ -9,7 +9,12 @@ export default defineConfig({
     coverage: {
       provider: "v8",
       include: ["src/**/domain/**/*.ts", "src/**/application/**/*.ts"],
-      exclude: ["**/*.test.ts", "**/*.int.test.ts", "**/ports.ts"],
+      exclude: [
+        "**/*.test.ts",
+        "**/*.int.test.ts",
+        "**/*.fixtures.ts",
+        "**/ports.ts",
+      ],
       thresholds: { lines: 90, functions: 90, statements: 90, branches: 85 },
     },
     projects: [
