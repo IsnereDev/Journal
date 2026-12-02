@@ -1,0 +1,27 @@
+import "server-only";
+import { db } from "@/shared/db/client";
+import { createCalendarUseCases } from "./application/use-cases";
+import { createDrizzleCalendarRepository } from "./infrastructure/drizzle-calendar-repository";
+
+export const calendar = createCalendarUseCases(
+  createDrizzleCalendarRepository(db),
+);
+
+export type {
+  CalendarError,
+  CalendarUseCases,
+  DeleteScope,
+  EditScope,
+  ItemDetails,
+  ItemEdit,
+  NewActivityInput,
+  Repeat,
+  SeriesEnd,
+} from "./application/use-cases";
+export type { ActivityContent, Importance, Subtask } from "./domain/activity";
+export type {
+  CalendarDay,
+  CalendarItem,
+  CalendarWeek,
+} from "./domain/calendar-week";
+export type { Recurrence } from "./domain/recurrence";

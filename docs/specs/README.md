@@ -1,0 +1,21 @@
+# Especificaciones por funcionalidad
+
+Cada carpeta describe una funcionalidad con criterios de aceptación en formato *Dado / Cuando / Entonces* y la prueba automatizada que comprueba cada criterio.
+
+| # | Funcionalidad | Estado |
+|---|---|---|
+| [001](001-identidad/spec.md) | Cuenta, ingreso y seguridad | Implementada |
+| [002](002-habitos/spec.md) | Hábitos: semana y reportes | Implementada |
+| [003](003-calendario/spec.md) | Calendario semanal y mensual | Implementada |
+| [004](004-idiomas/spec.md) | Idiomas: clases y racha | Implementada, carga manual |
+| [005](005-hoy-y-datos/spec.md) | Pantalla Hoy, exportación e instalación | Implementada, exportación solo JSON |
+
+**Nota sobre el orden.** Estas cinco especificaciones se escribieron la misma noche que el código, a partir de la especificación funcional ya aprobada. Las reglas de negocio sí se hicieron con TDD (primero la prueba). De aquí en adelante, cada funcionalidad nueva empieza por su `spec.md`, se revisa, y solo después se implementa.
+
+## Tipos de prueba
+
+| Abreviatura | Dónde | Qué comprueba |
+|---|---|---|
+| **U** | `src/**/*.test.ts` | Reglas del dominio, sin base de datos |
+| **I** | `src/**/*.int.test.ts` | Casos de uso contra PostgreSQL real |
+| **E** | `tests/e2e/*.spec.ts` | La aplicación completa en Chromium y en iPhone (WebKit) |

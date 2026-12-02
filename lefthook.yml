@@ -1,0 +1,17 @@
+pre-commit:
+  parallel: true
+  commands:
+    biome:
+      glob: "*.{ts,tsx,js,cjs,mjs,json,css}"
+      run: pnpm exec biome check --write --no-errors-on-unmatched {staged_files}
+      stage_fixed: true
+    types:
+      glob: "*.{ts,tsx}"
+      run: pnpm exec tsc --noEmit
+
+pre-push:
+  commands:
+    architecture:
+      run: pnpm arch
+    unit-tests:
+      run: pnpm test:unit
