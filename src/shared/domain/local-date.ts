@@ -1,4 +1,5 @@
 import { Temporal } from "temporal-polyfill";
+import { type DayPeriod, periodAtHour } from "./day-period";
 
 export type IsoDate = string & { readonly __brand: "IsoDate" };
 export type IsoMonth = string;
@@ -101,4 +102,11 @@ export function todayIn(
   now: Temporal.Instant = Temporal.Now.instant(),
 ): IsoDate {
   return fromPlain(now.toZonedDateTimeISO(timeZone).toPlainDate());
+}
+
+export function periodIn(
+  timeZone: string,
+  now: Temporal.Instant = Temporal.Now.instant(),
+): DayPeriod {
+  return periodAtHour(now.toZonedDateTimeISO(timeZone).hour);
 }

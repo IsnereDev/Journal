@@ -72,7 +72,9 @@ test("seed and capture every screen", async ({ page }, testInfo) => {
     }
     const today = page.locator('[aria-current="date"]:visible');
     for (const name of ["Francés 20m", "Vitamina", "Commit"]) {
-      await today.getByRole("checkbox", { name: new RegExp(name) }).click();
+      await today
+        .getByRole("checkbox", { name: new RegExp(`^${name},`) })
+        .click();
     }
 
     await page.goto("/calendario");
@@ -125,6 +127,8 @@ test("seed and capture every screen", async ({ page }, testInfo) => {
     await expect(page.getByRole("link", { name: /Week 12/ })).toBeVisible();
   }
 
+  const today = isoDay();
+  await page.clock.install({ time: new Date(`${today}T10:00:00-05:00`) });
   for (const [name, path] of [
     ["hoy", "/hoy"],
     ["habitos", "/habitos"],
@@ -135,6 +139,7 @@ test("seed and capture every screen", async ({ page }, testInfo) => {
   ] as const) {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "day");
     await page.waitForTimeout(600);
     await page.screenshot({
       path: `${OUT}/${device}-${name}.png`,
@@ -142,8 +147,18 @@ test("seed and capture every screen", async ({ page }, testInfo) => {
     });
   }
 
-  await page.emulateMedia({ colorScheme: "dark" });
-  await page.goto("/calendario");
-  await page.waitForTimeout(600);
-  await page.screenshot({ path: `${OUT}/${device}-calendario-oscuro.png` });
+  await page.clock.setSystemTime(new Date(`${today}T21:00:00-05:00`));
+  for (const [name, path] of [
+    ["hoy", "/hoy"],
+    ["calendario", "/calendario"],
+    ["reporte", "/habitos/reporte"],
+  ] as const) {
+    await page.goto(path);
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "night");
+    await page.waitForTimeout(600);
+    await page.screenshot({
+      path: `${OUT}/${device}-noche-${name}.png`,
+      fullPage: device === "desktop",
+    });
+  }
 });

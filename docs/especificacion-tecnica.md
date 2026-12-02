@@ -380,14 +380,14 @@ Ventajas: nada que "generar" cada semana, ninguna tarea programada que pueda fal
 
 ### 7.1 Sistema de diseño
 
-- Los *tokens* (colores, tipografía, radios, sombras, espaciados) se definen una sola vez en `src/shared/ui/theme.css` con `@theme` de Tailwind v4. Ningún componente usa colores sueltos.
-- Tema claro y oscuro desde el inicio.
+- Los *tokens* (colores, tipografía, radios, sombras, espaciados) se definen una sola vez en `src/app/globals.css` con `@theme` de Tailwind v4. Ningún componente usa colores sueltos.
+- Apariencia de día y de noche según la hora (8:00 p. m. a 6:00 a. m. es noche): paneles de vidrio (clase `glass`) sobre la foto de un loft. Ver [ADR 0006](adr/0006-loft-de-dia-y-de-noche-con-vidrio.md).
 - Colores con significado: los tres niveles de importancia y el semáforo del reporte son *tokens* con nombre (`--importance-high`, `--status-good`…).
 
-### 7.2 Flujo con Claude Design
+### 7.2 Flujo de diseño
 
-1. Se entrega un *prompt* detallado por pantalla, que ya indica Tailwind v4, shadcn/ui y los *tokens*.
-2. Claude Design produce el diseño.
+1. Cada cambio visual se diseña primero en un lienzo de diseño de claude.ai, con pantallas de iPhone y de escritorio que usan datos de ejemplo.
+2. Una vez aprobado, se lleva al código ajustando los *tokens* y las clases de Tailwind.
 3. El diseño se integra como componentes de presentación en `modules/<módulo>/ui`.
 
 Se aplica el **patrón contenedor-presentacional**: los componentes de presentación solo reciben datos y funciones por parámetros y no saben de dónde vienen; los contenedores (Server Components) obtienen los datos y los pasan. Así un diseño nuevo se cambia sin tocar la lógica.
@@ -648,7 +648,7 @@ Una funcionalidad está terminada cuando:
 
 - Cumple todos los criterios de aceptación de su `spec.md`.
 - Todas las verificaciones de 11.4 están en verde.
-- Se probó a mano en tamaño de iPhone y de escritorio, en tema claro y oscuro.
+- Se probó a mano en tamaño de iPhone y de escritorio.
 - Las migraciones se aplican sobre una copia de los datos actuales sin pérdida.
 - La entrega incluye la evidencia: resultado de las pruebas y capturas.
 

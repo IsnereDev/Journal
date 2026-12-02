@@ -191,12 +191,12 @@ export default async function HabitReportPage({
       </div>
 
       {report.habits.length === 0 ? (
-        <p className="rounded-2xl border border-dashed p-10 text-center text-muted-foreground">
+        <p className="glass rounded-2xl p-10 text-center text-muted-foreground">
           No hay hábitos con datos en este mes.
         </p>
       ) : (
         <div className="grid gap-4 lg:grid-cols-3">
-          <section className="flex items-center gap-5 rounded-3xl border bg-card p-6 shadow-soft">
+          <section className="flex items-center gap-5 rounded-3xl glass p-6">
             <div className="relative">
               <ProgressRing
                 percent={report.overall.percent}
@@ -231,7 +231,7 @@ export default async function HabitReportPage({
             </div>
           </section>
 
-          <section className="rounded-3xl border bg-card p-6 shadow-soft">
+          <section className="rounded-3xl glass p-6">
             <h2 className="mb-3 text-xl font-semibold">Día a día</h2>
             <div
               className="grid grid-cols-7 gap-1.5 text-center text-xs"
@@ -269,12 +269,12 @@ export default async function HabitReportPage({
             </div>
           </section>
 
-          <section className="rounded-3xl border bg-card p-6 shadow-soft">
+          <section className="rounded-3xl glass p-6">
             <h2 className="mb-3 text-xl font-semibold">Por día de la semana</h2>
             <WeekdayChart data={weekdayBars} />
           </section>
 
-          <section className="rounded-3xl border bg-card p-6 shadow-soft lg:col-span-3">
+          <section className="rounded-3xl glass p-6 lg:col-span-3">
             <h2 className="mb-4 text-xl font-semibold">Hábito por hábito</h2>
             <ul className="grid gap-4">
               {report.habits.map((row) => (
@@ -338,7 +338,7 @@ export default async function HabitReportPage({
       )}
 
       {yearly.habits.length > 0 ? (
-        <section className="mt-4 rounded-3xl border bg-card p-6 shadow-soft">
+        <section className="mt-4 rounded-3xl glass p-6">
           <h2 className="mb-4 text-xl font-semibold">Tendencia de {year}</h2>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[40rem] border-separate border-spacing-1 text-center text-xs">

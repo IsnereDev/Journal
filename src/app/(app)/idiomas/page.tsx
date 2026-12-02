@@ -32,7 +32,7 @@ export default async function LanguagesPage({
           title="Idiomas"
           subtitle="Abre la clase del día con un botón y lleva tu racha."
         />
-        <div className="max-w-2xl rounded-2xl border bg-card p-6 shadow-soft">
+        <div className="max-w-2xl rounded-2xl glass p-6">
           <h2 className="mb-4 text-xl font-semibold">Crea tu primer curso</h2>
           <NewCourseForm suggestion="Inglés" />
         </div>
@@ -82,7 +82,7 @@ export default async function LanguagesPage({
         />
       ) : null}
 
-      <details className="mt-8 rounded-2xl border border-dashed p-4">
+      <details className="glass mt-8 rounded-2xl p-4">
         <summary className="cursor-pointer text-sm font-medium">
           Agregar otro idioma
         </summary>

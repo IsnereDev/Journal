@@ -45,7 +45,7 @@ export const config = {
   matcher: [
     {
       source:
-        "/((?!api|_next/static|_next/image|favicon.ico|manifest.webmanifest|icons/).*)",
+        "/((?!api|_next/static|_next/image|favicon.ico|manifest.webmanifest|icons/|fondos/).*)",
       missing: [
         { type: "header", key: "next-router-prefetch" },
         { type: "header", key: "purpose", value: "prefetch" },

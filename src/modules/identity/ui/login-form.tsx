@@ -94,7 +94,7 @@ export function LoginForm({ homePath }: { homePath: string }) {
 
   if (step !== "credentials") {
     return (
-      <Card className="shadow-soft">
+      <Card>
         <CardHeader>
           <CardTitle className="text-xl">Segundo paso</CardTitle>
           <CardDescription>
@@ -144,7 +144,7 @@ export function LoginForm({ homePath }: { homePath: string }) {
   }
 
   return (
-    <Card className="shadow-soft">
+    <Card>
       <CardHeader>
         <CardTitle className="text-xl">Qué bueno verte</CardTitle>
         <CardDescription>Ingresa para ver tu día.</CardDescription>

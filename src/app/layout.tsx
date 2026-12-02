@@ -2,7 +2,10 @@ import type { Metadata, Viewport } from "next";
 import { Fraunces, Geist } from "next/font/google";
 import { connection } from "next/server";
 import type { ReactNode } from "react";
+import { getDayPeriod } from "@/modules/identity";
 import { Toaster } from "@/shared/ui/components/sonner";
+import { THEME_COLORS } from "@/shared/ui/theme";
+import { ThemeClock } from "@/shared/ui/theme-clock";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -23,15 +26,14 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export const viewport: Viewport = {
-  width: "device-width",
-  initialScale: 1,
-  viewportFit: "cover",
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#fbfaf7" },
-    { media: "(prefers-color-scheme: dark)", color: "#161412" },
-  ],
-};
+export async function generateViewport(): Promise<Viewport> {
+  return {
+    width: "device-width",
+    initialScale: 1,
+    viewportFit: "cover",
+    themeColor: THEME_COLORS[await getDayPeriod()],
+  };
+}
 
 export default async function RootLayout({
   children,
@@ -39,15 +41,19 @@ export default async function RootLayout({
   children: ReactNode;
 }) {
   await connection();
+  const period = await getDayPeriod();
 
   return (
     <html
       lang="es"
+      data-theme={period}
+      suppressHydrationWarning
       className={`${geistSans.variable} ${fraunces.variable} h-full`}
     >
       <body className="min-h-full">
         {children}
         <Toaster position="top-center" />
+        <ThemeClock />
       </body>
     </html>
   );

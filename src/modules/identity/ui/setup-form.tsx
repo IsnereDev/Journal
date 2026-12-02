@@ -58,7 +58,7 @@ export function SetupForm({
   }
 
   return (
-    <Card className="shadow-soft">
+    <Card>
       <CardHeader>
         <CardTitle className="text-xl">Crea tu cuenta</CardTitle>
         <CardDescription>

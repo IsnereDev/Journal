@@ -16,17 +16,17 @@ const HEADER_HEIGHT = 420;
 const MAX_ROWS = 12;
 
 const COLORS = {
-  paper: "#fbfaf7",
-  ink: "#2b2622",
-  muted: "#7d746c",
-  track: "#ece8e1",
-  primary: "#2f6f5e",
+  paper: "#f4efe7",
+  ink: "#13212f",
+  muted: "#4a5d70",
+  track: "#e2e6e8",
+  primary: "#0e7490",
 } as const;
 
 const STATUS_COLORS: Record<HabitStatus, string> = {
-  good: "#3f9b6f",
-  regular: "#d9a03f",
-  attention: "#d2544b",
+  good: "#0f8a73",
+  regular: "#f59e0b",
+  attention: "#e11d48",
 };
 
 export async function GET(request: Request): Promise<Response> {

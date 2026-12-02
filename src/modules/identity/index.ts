@@ -4,9 +4,11 @@ import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { db } from "@/shared/db/client";
+import type { DayPeriod } from "@/shared/domain/day-period";
 import {
   type IsoDate,
   isValidTimeZone,
+  periodIn,
   todayIn,
 } from "@/shared/domain/local-date";
 import { auth, countUsers } from "./infrastructure/auth";
@@ -93,6 +95,10 @@ export async function getTimeZone(): Promise<string> {
 
 export async function getToday(): Promise<IsoDate> {
   return todayIn(await getTimeZone());
+}
+
+export async function getDayPeriod(): Promise<DayPeriod> {
+  return periodIn(await getTimeZone());
 }
 
 export async function getReportThresholds(
