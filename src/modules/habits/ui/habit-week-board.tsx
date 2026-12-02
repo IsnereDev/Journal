@@ -119,7 +119,7 @@ export function HabitWeekBoard({ week }: { week: HabitWeek }) {
 
   return (
     <>
-      <div className="hidden overflow-x-auto rounded-2xl border bg-card shadow-soft md:block">
+      <div className="hidden overflow-x-auto rounded-2xl glass md:block">
         <table className="w-full border-collapse text-sm">
           <thead>
             <tr className="border-b text-left text-muted-foreground">
@@ -195,7 +195,7 @@ export function HabitWeekBoard({ week }: { week: HabitWeek }) {
             ref={day.isToday ? todayCard : undefined}
             aria-current={day.isToday ? "date" : undefined}
             className={cn(
-              "rounded-2xl border bg-card p-4 shadow-soft",
+              "rounded-2xl glass p-4",
               day.isToday && "border-primary/40 ring-2 ring-primary/15",
               day.isFuture && "opacity-60",
             )}

@@ -121,7 +121,7 @@ export function SecureAccount({
 
   if (step === "passkey") {
     return (
-      <Card className="shadow-soft">
+      <Card>
         <CardHeader>
           <CardTitle className="text-xl">Entra más rápido</CardTitle>
           <CardDescription>
@@ -159,7 +159,7 @@ export function SecureAccount({
 
   if (step === "backup" && setup) {
     return (
-      <Card className="shadow-soft">
+      <Card>
         <CardHeader>
           <CardTitle className="text-xl">
             Guarda tus códigos de respaldo
@@ -201,7 +201,7 @@ export function SecureAccount({
 
   if (step === "verify" && setup) {
     return (
-      <Card className="shadow-soft">
+      <Card>
         <CardHeader>
           <CardTitle className="text-xl">Conecta tu autenticador</CardTitle>
           <CardDescription>
@@ -250,7 +250,7 @@ export function SecureAccount({
   }
 
   return (
-    <Card className="shadow-soft">
+    <Card>
       <CardHeader>
         <CardTitle className="text-xl">Protege tu cuenta</CardTitle>
         <CardDescription>

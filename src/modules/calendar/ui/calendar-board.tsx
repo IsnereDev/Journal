@@ -303,15 +303,15 @@ export function CalendarBoard({ week }: { week: CalendarWeek }) {
       {board.overdue.length > 0 ? (
         <section
           aria-labelledby="overdue-title"
-          className="mb-5 rounded-2xl border border-status-attention/30 bg-status-attention/5 p-3"
+          className="glass mb-5 rounded-2xl border-overdue-accent/45 bg-[rgb(255_244_226/0.72)] p-3"
         >
           <h2
             id="overdue-title"
-            className="mb-2 flex items-center gap-2 px-1 font-sans text-sm font-semibold tracking-normal text-status-attention"
+            className="mb-2 flex items-center gap-2 px-1 font-sans text-sm font-semibold tracking-normal text-overdue"
           >
             <AlarmClockIcon className="size-4" aria-hidden />
             Atrasadas
-            <span className="rounded-full bg-status-attention/15 px-2 py-0.5 text-xs tabular-nums">
+            <span className="rounded-full bg-overdue-accent/20 px-2 py-0.5 text-xs tabular-nums">
               {board.overdue.length}
             </span>
           </h2>
@@ -340,8 +340,8 @@ export function CalendarBoard({ week }: { week: CalendarWeek }) {
             aria-label={weekdayName(day.date)}
             aria-current={day.isToday ? "date" : undefined}
             className={cn(
-              "flex w-[82vw] max-w-sm shrink-0 snap-center flex-col rounded-2xl border bg-muted/40 p-2 md:w-auto md:max-w-none md:min-w-0",
-              day.isToday && "border-primary/40 bg-accent/40",
+              "flex w-[82vw] max-w-sm shrink-0 snap-center flex-col rounded-2xl glass p-2 md:w-auto md:max-w-none md:min-w-0",
+              day.isToday && "border-primary/55 bg-white/65",
             )}
           >
             <header className="flex items-baseline justify-between px-2 pt-1 pb-2">
@@ -381,7 +381,7 @@ export function CalendarBoard({ week }: { week: CalendarWeek }) {
 
       <section
         aria-labelledby="undated-title"
-        className="mt-5 rounded-2xl border border-dashed p-3"
+        className="glass mt-5 rounded-2xl p-3"
       >
         <h2
           id="undated-title"

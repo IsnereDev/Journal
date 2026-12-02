@@ -40,10 +40,10 @@ export type CardHandlers = {
   readonly onDeleteSubtask: (item: CalendarItem, position: number) => void;
 };
 
-const IMPORTANCE_BORDER: Record<Importance, string> = {
-  important: "border-l-importance-high",
-  normal: "border-l-importance-normal",
-  low: "border-l-importance-low",
+const IMPORTANCE_DOT: Record<Importance, string> = {
+  important: "bg-importance-high",
+  normal: "bg-importance-normal",
+  low: "bg-importance-low",
 };
 
 const IMPORTANCE_LABEL: Record<Importance, string> = {
@@ -195,10 +195,7 @@ export function ActivityCardView({
     <article
       aria-label={item.title}
       className={cn(
-        "rounded-xl border border-l-4 bg-card p-2.5 text-left shadow-sm transition-shadow",
-        item.importance
-          ? IMPORTANCE_BORDER[item.importance]
-          : "border-l-border",
+        "rounded-2xl border border-white/70 bg-white/80 p-2.5 text-left shadow-[0_6px_16px_-10px_rgb(15_60_80/0.3)] transition-shadow",
         dragging && "shadow-lg ring-2 ring-primary/30",
         item.completed && "opacity-70",
       )}
@@ -226,15 +223,24 @@ export function ActivityCardView({
         <p className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
           {time ? <span>{time}</span> : null}
           {item.importance ? (
-            <span className="sr-only">
-              Importancia: {IMPORTANCE_LABEL[item.importance]}
+            <span className="flex items-center">
+              <span
+                aria-hidden
+                className={cn(
+                  "size-2 rounded-full",
+                  IMPORTANCE_DOT[item.importance],
+                )}
+              />
+              <span className="sr-only">
+                Importancia: {IMPORTANCE_LABEL[item.importance]}
+              </span>
             </span>
           ) : null}
           {item.isRecurring ? (
             <RepeatIcon className="size-3" aria-label="Se repite" />
           ) : null}
           {overdue && item.date ? (
-            <span className="text-status-attention">
+            <span className="font-medium text-overdue">
               Desde {shortWeekday(item.date).toLowerCase()}{" "}
               {dayAndMonth(item.date)}
             </span>

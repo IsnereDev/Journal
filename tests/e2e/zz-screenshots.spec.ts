@@ -72,7 +72,9 @@ test("seed and capture every screen", async ({ page }, testInfo) => {
     }
     const today = page.locator('[aria-current="date"]:visible');
     for (const name of ["Francés 20m", "Vitamina", "Commit"]) {
-      await today.getByRole("checkbox", { name: new RegExp(name) }).click();
+      await today
+        .getByRole("checkbox", { name: new RegExp(`^${name},`) })
+        .click();
     }
 
     await page.goto("/calendario");
@@ -141,9 +143,4 @@ test("seed and capture every screen", async ({ page }, testInfo) => {
       fullPage: device === "desktop",
     });
   }
-
-  await page.emulateMedia({ colorScheme: "dark" });
-  await page.goto("/calendario");
-  await page.waitForTimeout(600);
-  await page.screenshot({ path: `${OUT}/${device}-calendario-oscuro.png` });
 });

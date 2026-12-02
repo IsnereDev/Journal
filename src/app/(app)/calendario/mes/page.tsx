@@ -87,7 +87,7 @@ export default async function CalendarMonthPage({
         </Button>
       </div>
 
-      <div className="overflow-hidden rounded-2xl border bg-card shadow-soft">
+      <div className="overflow-hidden rounded-2xl glass">
         <div className="grid grid-cols-7 border-b text-center text-xs font-medium text-muted-foreground">
           {WEEKDAY_INITIALS.map((initial, index) => (
             <span key={WEEKDAY_NAMES[index]} className="py-2">

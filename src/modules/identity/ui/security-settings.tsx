@@ -55,7 +55,7 @@ export function SecuritySettings({
 
   return (
     <div className="grid gap-4">
-      <section className="rounded-3xl border bg-card p-6 shadow-soft">
+      <section className="rounded-3xl glass p-6">
         <h2 className="text-xl font-semibold">Ingreso</h2>
         <p className="mt-1 text-sm text-muted-foreground">
           Con contraseña siempre se pide el código de tu aplicación
@@ -102,7 +102,7 @@ export function SecuritySettings({
         </Button>
       </section>
 
-      <section className="rounded-3xl border bg-card p-6 shadow-soft">
+      <section className="rounded-3xl glass p-6">
         <h2 className="text-xl font-semibold">Tus datos</h2>
         <p className="mt-1 text-sm text-muted-foreground">
           Descarga todo lo que guardaste en un archivo JSON. Sirve como respaldo
@@ -123,7 +123,7 @@ export function SecuritySettings({
         )}
       </section>
 
-      <section className="rounded-3xl border bg-card p-6 shadow-soft">
+      <section className="rounded-3xl glass p-6">
         <h2 className="text-xl font-semibold">Sesión</h2>
         <p className="mt-1 text-sm text-muted-foreground">
           La sesión dura 30 días y se renueva sola mientras uses la aplicación.

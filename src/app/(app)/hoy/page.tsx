@@ -32,7 +32,7 @@ function Panel({
   children: ReactNode;
 }) {
   return (
-    <section className="rounded-3xl border bg-card p-5 shadow-soft">
+    <section className="rounded-3xl glass p-5">
       <div className="mb-3 flex items-center justify-between gap-2">
         <h2 className="text-xl font-semibold">{title}</h2>
         <Link
@@ -91,7 +91,7 @@ export default async function TodayPage() {
           {overdueCount > 0 ? (
             <Link
               href="/calendario"
-              className="mb-2 flex items-center gap-2 rounded-xl bg-status-attention/10 px-3 py-2 text-sm text-status-attention outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+              className="mb-2 flex items-center gap-2 rounded-xl border border-overdue-accent/35 bg-overdue-accent/15 px-3 py-2 text-sm font-medium text-overdue outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
             >
               <AlarmClockIcon className="size-4" aria-hidden />
               {overdueCount === 1
@@ -107,13 +107,10 @@ export default async function TodayPage() {
         </Panel>
 
         {study ? (
-          <section className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border bg-accent/50 p-5 shadow-soft lg:col-span-2">
+          <section className="flex flex-wrap items-center justify-between gap-4 rounded-3xl glass p-5 lg:col-span-2">
             <div className="flex items-center gap-4">
-              <span className="flex size-12 items-center justify-center rounded-2xl bg-card">
-                <FlameIcon
-                  className="size-6 text-importance-normal"
-                  aria-hidden
-                />
+              <span className="flex size-12 items-center justify-center rounded-2xl bg-streak/12">
+                <FlameIcon className="size-6 text-streak" aria-hidden />
               </span>
               <div>
                 <h2 className="text-xl font-semibold">

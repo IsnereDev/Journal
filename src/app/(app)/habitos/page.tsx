@@ -72,7 +72,7 @@ export default async function HabitsPage({
       {week.habits.length > 0 ? (
         <HabitWeekBoard week={week} />
       ) : (
-        <div className="rounded-2xl border border-dashed bg-card/50 p-10 text-center">
+        <div className="glass rounded-2xl p-10 text-center">
           <p className="font-display text-xl">
             {hasHabits
               ? "Ningún hábito aplicaba esta semana."

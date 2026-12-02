@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
 
-const BRAND = "#2f6f5e";
-const PAPER = "#fbfaf7";
+const BRAND_GRADIENT = "linear-gradient(140deg, #fbbf77, #f97362)";
+const PAPER = "#ffffff";
 
 export function appIconResponse(size: number, rounded: boolean): ImageResponse {
   return new ImageResponse(
@@ -12,7 +12,7 @@ export function appIconResponse(size: number, rounded: boolean): ImageResponse {
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        backgroundColor: BRAND,
+        backgroundImage: BRAND_GRADIENT,
         color: PAPER,
         fontSize: size * 0.62,
         fontWeight: 700,

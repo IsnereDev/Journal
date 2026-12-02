@@ -71,7 +71,7 @@ function Stat({
   return (
     <div
       className={cn(
-        "flex items-center gap-3 rounded-2xl border bg-card p-4 shadow-soft",
+        "flex items-center gap-3 rounded-2xl glass p-4",
         highlighted && "border-primary/40 bg-accent/60",
       )}
     >
@@ -129,7 +129,7 @@ export function CoursePanel({
 
   return (
     <div className="grid gap-6">
-      <section className="grid gap-4 rounded-3xl border bg-card p-5 shadow-soft md:grid-cols-[1.2fr_1fr] md:p-7">
+      <section className="grid gap-4 rounded-3xl glass p-5 md:grid-cols-[1.2fr_1fr] md:p-7">
         <div className="flex flex-col justify-between gap-5">
           <div>
             <p className="text-sm text-muted-foreground">
@@ -162,9 +162,7 @@ export function CoursePanel({
               <FlameIcon
                 className={cn(
                   "size-5",
-                  streak.current > 0
-                    ? "text-importance-normal"
-                    : "text-muted-foreground",
+                  streak.current > 0 ? "text-streak" : "text-muted-foreground",
                 )}
                 aria-hidden
               />
