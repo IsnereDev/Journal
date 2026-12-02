@@ -73,7 +73,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   "flex min-h-11 items-center justify-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors 2xl:justify-start",
                   current
                     ? "bg-accent font-semibold text-accent-foreground"
-                    : "text-muted-foreground hover:bg-white/55 hover:text-foreground",
+                    : "text-muted-foreground hover:bg-secondary hover:text-foreground",
                 )}
               >
                 <Icon className="size-5 2xl:size-4.5" aria-hidden />
@@ -92,7 +92,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       <nav
         aria-label="Principal"
-        className="glass fixed inset-x-3.5 bg-white/80 bottom-[calc(0.875rem+env(safe-area-inset-bottom))] z-40 rounded-3xl px-1.5 md:hidden"
+        className="glass fixed inset-x-3.5 bg-nav-surface bottom-[calc(0.875rem+env(safe-area-inset-bottom))] z-40 rounded-3xl px-1.5 md:hidden"
       >
         <ul className="mx-auto grid max-w-md grid-cols-5">
           {DESTINATIONS.map(({ href, label, icon: Icon }) => {

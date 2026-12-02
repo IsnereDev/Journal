@@ -303,7 +303,7 @@ export function CalendarBoard({ week }: { week: CalendarWeek }) {
       {board.overdue.length > 0 ? (
         <section
           aria-labelledby="overdue-title"
-          className="glass mb-5 rounded-2xl border-overdue-accent/45 bg-[rgb(255_244_226/0.72)] p-3"
+          className="glass mb-5 rounded-2xl border-overdue-accent/45 bg-overdue-surface p-3"
         >
           <h2
             id="overdue-title"
@@ -341,7 +341,7 @@ export function CalendarBoard({ week }: { week: CalendarWeek }) {
             aria-current={day.isToday ? "date" : undefined}
             className={cn(
               "flex w-[82vw] max-w-sm shrink-0 snap-center flex-col rounded-2xl glass p-2 md:w-auto md:max-w-none md:min-w-0",
-              day.isToday && "border-primary/55 bg-white/65",
+              day.isToday && "border-primary/55 bg-today-surface",
             )}
           >
             <header className="flex items-baseline justify-between px-2 pt-1 pb-2">

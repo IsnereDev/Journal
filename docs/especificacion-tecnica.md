@@ -381,7 +381,7 @@ Ventajas: nada que "generar" cada semana, ninguna tarea programada que pueda fal
 ### 7.1 Sistema de diseño
 
 - Los *tokens* (colores, tipografía, radios, sombras, espaciados) se definen una sola vez en `src/app/globals.css` con `@theme` de Tailwind v4. Ningún componente usa colores sueltos.
-- Un solo tema claro: paneles de vidrio (clase `glass`) sobre una foto de playa al atardecer. Ver [ADR 0006](adr/0006-tema-claro-con-foto-y-vidrio.md).
+- Apariencia de día y de noche según la hora (8:00 p. m. a 6:00 a. m. es noche): paneles de vidrio (clase `glass`) sobre la foto de un loft. Ver [ADR 0006](adr/0006-loft-de-dia-y-de-noche-con-vidrio.md).
 - Colores con significado: los tres niveles de importancia y el semáforo del reporte son *tokens* con nombre (`--importance-high`, `--status-good`…).
 
 ### 7.2 Flujo de diseño

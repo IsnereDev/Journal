@@ -195,7 +195,7 @@ export function ActivityCardView({
     <article
       aria-label={item.title}
       className={cn(
-        "rounded-2xl border border-white/70 bg-white/80 p-2.5 text-left shadow-[0_6px_16px_-10px_rgb(15_60_80/0.3)] transition-shadow",
+        "rounded-2xl border border-tile-border bg-tile p-2.5 text-left shadow-[0_6px_16px_-10px_rgb(15_60_80/0.3)] transition-shadow",
         dragging && "shadow-lg ring-2 ring-primary/30",
         item.completed && "opacity-70",
       )}
