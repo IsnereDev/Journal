@@ -370,7 +370,7 @@ Ventajas: nada que "generar" cada semana, ninguna tarea programada que pueda fal
 ### 6.7 Migraciones
 
 - Cada cambio de esquema es un archivo SQL generado por drizzle-kit, revisado y versionado en git.
-- En producción se aplica con `drizzle-kit migrate` usando la conexión directa de Neon. Nunca `drizzle-kit push`.
+- En producción se aplica con `scripts/migrate.ts`, con el usuario `journal_app` y la conexión directa de Neon (sin `-pooler` en el servidor). Nunca `drizzle-kit push`.
 - **Ninguna migración destruye datos en un solo paso.** Para quitar o renombrar una columna se usa el patrón expandir-contraer: primero se agrega lo nuevo y se copian los datos; en una versión posterior, ya verificado, se quita lo viejo.
 - Antes de cada migración en producción se toma un respaldo manual.
 
@@ -483,7 +483,8 @@ Las Server Actions de Next.js ya comparan `Origin` y `Host`, lo que protege cont
 
 - `.env.local` nunca entra a git. `.env.example` documenta las variables sin valores.
 - Las variables se validan con Zod al arrancar: si falta una, la aplicación no inicia.
-- En producción viven en Vercel; en GitHub Actions, en *secrets* del repositorio.
+- En producción viven en Vercel como variables de tipo *sensitive*, que no se pueden volver a leer; en GitHub Actions, en *secrets* del repositorio.
+- Cada uso tiene su propio usuario de base de datos. La aplicación entra con `journal_app`, dueño solo de la base `journal`. El respaldo entra con `journal_respaldo`, de solo lectura (`pg_read_all_data`). El usuario administrador que crea Neon no se usa en la aplicación ni en los respaldos.
 - *Push protection* de GitHub bloquea el envío si detecta una credencial.
 
 ### 8.7 Cadena de suministro
@@ -580,7 +581,7 @@ Se miden con Vercel Speed Insights (gratis) y con Lighthouse en la integración 
 - **Consultas acotadas:** toda consulta pide un rango de fechas (una semana o un mes) y usa un índice. Cada pantalla se resuelve en un número fijo de consultas, sin el problema N+1 (una consulta adicional por cada fila).
 - **Ocurrencias virtuales:** menos filas, tablas pequeñas, índices pequeños.
 - **Actualización optimista:** la interfaz no espera al servidor.
-- **Función y base de datos en la misma región.**
+- **Función y base de datos en la misma región:** Vercel en Cleveland (`cle1`, fijado en `vercel.json`) y Neon en Ohio (`us-east-2`).
 
 ### 10.3 Límite conocido
 
@@ -660,7 +661,7 @@ Una funcionalidad está terminada cuando:
 |---|---|---|---|
 | **Local** | `pnpm dev` | Postgres 18 integrado (`pnpm db:start`) | Desarrollo diario |
 | **Pruebas** | Vitest / Playwright | Postgres efímero: integrado en local, contenedor en integración continua | Local e integración continua |
-| **Vista previa** | Vercel, una por *pull request* | Rama de Neon por *pull request* | Revisar antes de combinar |
+| **Vista previa** | Desactivada: `vercel.json` solo despliega `main` | Se activa cuando haya una rama de Neon por *pull request* | Revisar antes de combinar |
 | **Producción** | Vercel | Neon, rama principal | Uso real |
 
 La fase local usa solo la primera y la segunda fila. Vercel y Neon se configuran en la fase de despliegue (sección 15).
@@ -748,9 +749,7 @@ Si la aplicación llegara a tener más usuarios o uso comercial, Vercel Hobby de
 
 | # | Tema | Opciones | Cuándo se necesita |
 |---|---|---|---|
-| T4 | **Dirección definitiva de la aplicación** | Las passkeys quedan atadas al dominio. Si se cambia de `algo.vercel.app` a un dominio propio, hay que volver a registrarlas | Fase 7 |
 | T6 | **Recursos externos en las clases** | Hoy una clase no puede cargar scripts de otros sitios. Si las clases reales los usan, se amplía la política o se ajusta el generador ([ADR 0005](adr/0005-seguridad-del-contenido-de-las-clases.md)) | Al cargar la primera clase real |
-| T8 | **Dirección IP para el límite de intentos** | El límite de intentos identifica al cliente por su IP. Hay que confirmar qué cabecera entrega Vercel y fijarla en la configuración, para que no se pueda evadir ni bloquear al dueño | Fase 7 |
 | T7 | **CodeQL** | Se activa desde la configuración del repositorio en GitHub cuando sea público | Al publicar el repositorio |
 
 ### Decisiones cerradas
@@ -761,6 +760,8 @@ Si la aplicación llegara a tener más usuarios o uso comercial, Vercel Hobby de
 | T2 | Almacenamiento de respaldos | Cloudflare R2. Se revisa el uso real tras los primeros meses (9). |
 | T3 | Pruebas en el iPhone | Después del despliegue (fase 7). En la fase local se prueba en el computador con el tamaño de iPhone del navegador y con WebKit en Playwright. |
 | T5 | Dónde se ejecutan los respaldos | En un repositorio privado aparte, nunca en el público (9). |
+| T4 | Dirección de la aplicación | La dirección `.vercel.app` que asignó Vercel. No se publica en este repositorio. Si algún día se pasa a un dominio propio, las passkeys se vuelven a registrar. |
+| T8 | Dirección IP para el límite de intentos | Se lee de `x-vercel-forwarded-for`. Vercel la escribe con la IP real del cliente y no acepta la que mande el cliente, así que no se puede falsificar para evadir el límite ni para bloquear a quien usa la app. |
 
 ### Supuestos confirmados
 
