@@ -16,6 +16,7 @@ const TEN_MINUTES = 60 * 10;
 const SIGN_UP_PATH = "/sign-up/email";
 
 export const SETUP_CODE_HEADER = "x-setup-code";
+export const CLIENT_IP_HEADER = "x-vercel-forwarded-for";
 
 export async function countUsers(): Promise<number> {
   const [row] = await db.select({ total: count() }).from(schema.user);
@@ -51,6 +52,7 @@ export const auth = betterAuth({
   advanced: {
     cookiePrefix: "journal",
     database: { generateId: false },
+    ipAddress: { ipAddressHeaders: [CLIENT_IP_HEADER] },
   },
   emailAndPassword: {
     enabled: true,
