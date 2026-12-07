@@ -8,6 +8,7 @@ import { cn } from "@/shared/ui/utils";
 import type { Importance } from "../domain/activity";
 import type { CalendarItem } from "../domain/calendar-week";
 import { setCompletedAction } from "./actions";
+import { ActivityIconMark } from "./activity-style";
 
 const IMPORTANCE_DOT: Record<Importance, string> = {
   important: "bg-importance-high",
@@ -62,6 +63,11 @@ export function TodayActivities({ items }: { items: readonly CalendarItem[] }) {
               ) : null}
             </span>
           </button>
+          <ActivityIconMark
+            icon={item.icon}
+            color={item.color}
+            className="mr-1"
+          />
           <div className="min-w-0 flex-1">
             <p
               className={cn(
@@ -69,7 +75,6 @@ export function TodayActivities({ items }: { items: readonly CalendarItem[] }) {
                 item.completed && "text-muted-foreground line-through",
               )}
             >
-              {item.icon ? <span aria-hidden>{item.icon} </span> : null}
               {item.title}
             </p>
             <p className="flex items-center gap-2 text-xs text-muted-foreground empty:hidden">

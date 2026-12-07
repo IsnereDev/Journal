@@ -63,6 +63,19 @@
   --chart-4: #e11d48;
   --chart-5: #b0175a;
 
+  --activity-red: #dc2626;
+  --activity-orange: #ea580c;
+  --activity-amber: #d97706;
+  --activity-green: #16a34a;
+  --activity-teal: #0d9488;
+  --activity-sky: #0284c7;
+  --activity-blue: #2563eb;
+  --activity-violet: #7c3aed;
+  --activity-pink: #db2777;
+  --activity-slate: #475569;
+  --activity: var(--muted-foreground);
+  --activity-mix: 16%;
+
   --veil: linear-gradient(rgb(255 255 255 / 0.45), rgb(255 255 255 / 0) 14rem);
   --photo-portrait-avif: url("/fondos/loft-dia-vertical.avif");
   --photo-portrait-jpg: url("/fondos/loft-dia-vertical.jpg");
@@ -119,6 +132,18 @@
   --chart-4: #fb7185;
   --chart-5: #f497cc;
 
+  --activity-red: #f87171;
+  --activity-orange: #fb923c;
+  --activity-amber: #fbbf24;
+  --activity-green: #4ade80;
+  --activity-teal: #2dd4bf;
+  --activity-sky: #38bdf8;
+  --activity-blue: #60a5fa;
+  --activity-violet: #a78bfa;
+  --activity-pink: #f472b6;
+  --activity-slate: #a3b1c6;
+  --activity-mix: 26%;
+
   --veil: linear-gradient(rgb(10 8 14 / 0.5), rgb(10 8 14 / 0) 16rem);
   --photo-portrait-avif: url("/fondos/loft-noche-vertical.avif");
   --photo-portrait-jpg: url("/fondos/loft-noche-vertical.jpg");
@@ -171,6 +196,7 @@
   --color-chart-3: var(--chart-3);
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
+  --color-activity: var(--activity);
 
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-fraunces), ui-serif, Georgia, serif;
@@ -234,6 +260,15 @@
 }
 
 @layer components {
+  .activity-tint {
+    background-color: color-mix(
+      in oklab,
+      var(--activity) var(--activity-mix),
+      var(--tile)
+    );
+    border-color: color-mix(in oklab, var(--activity) 30%, var(--tile-border));
+  }
+
   .glass {
     background-color: var(--glass);
     border-width: 1px;
@@ -242,6 +277,46 @@
     -webkit-backdrop-filter: blur(28px) saturate(160%);
     backdrop-filter: blur(28px) saturate(160%);
   }
+}
+
+[data-activity-color="red"] {
+  --activity: var(--activity-red);
+}
+
+[data-activity-color="orange"] {
+  --activity: var(--activity-orange);
+}
+
+[data-activity-color="amber"] {
+  --activity: var(--activity-amber);
+}
+
+[data-activity-color="green"] {
+  --activity: var(--activity-green);
+}
+
+[data-activity-color="teal"] {
+  --activity: var(--activity-teal);
+}
+
+[data-activity-color="sky"] {
+  --activity: var(--activity-sky);
+}
+
+[data-activity-color="blue"] {
+  --activity: var(--activity-blue);
+}
+
+[data-activity-color="violet"] {
+  --activity: var(--activity-violet);
+}
+
+[data-activity-color="pink"] {
+  --activity: var(--activity-pink);
+}
+
+[data-activity-color="slate"] {
+  --activity: var(--activity-slate);
 }
 
 @media (prefers-reduced-transparency: reduce) {

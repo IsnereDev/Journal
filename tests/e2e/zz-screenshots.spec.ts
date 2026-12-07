@@ -26,6 +26,7 @@ async function addActivity(
   options: {
     title: string;
     icon: string;
+    color: string;
     date: string;
     start?: string;
     importance?: string;
@@ -34,9 +35,13 @@ async function addActivity(
 ) {
   await expect(async () => {
     await page.getByRole("button", { name: "Nueva actividad" }).click();
-    await expect(page.getByRole("dialog")).toBeVisible({ timeout: 2000 });
+    await expect(
+      page.getByRole("dialog", { name: "Nueva actividad" }),
+    ).toBeVisible({ timeout: 2000 });
   }).toPass();
-  await page.getByLabel("Ícono").fill(options.icon);
+  await page.getByRole("button", { name: /^Ícono y color/ }).click();
+  await page.getByRole("button", { name: options.color, exact: true }).click();
+  await page.getByRole("button", { name: options.icon, exact: true }).click();
   await page.getByLabel("Título", { exact: true }).fill(options.title);
   await page.getByLabel("Fecha", { exact: true }).fill(options.date);
   if (options.start) {
@@ -52,7 +57,9 @@ async function addActivity(
     await page.getByRole("option", { name: "Cada semana" }).click();
   }
   await page.getByRole("button", { name: "Crear actividad" }).click();
-  await expect(page.getByRole("dialog")).toBeHidden();
+  await expect(
+    page.getByRole("dialog", { name: "Nueva actividad" }),
+  ).toBeHidden();
 }
 
 test("seed and capture every screen", async ({ page }, testInfo) => {
@@ -80,7 +87,8 @@ test("seed and capture every screen", async ({ page }, testInfo) => {
     await page.goto("/calendario");
     await addActivity(page, {
       title: "Boxeo",
-      icon: "🥊",
+      icon: "Boxeo",
+      color: "Rojo",
       date: isoDay(),
       start: "18:00",
       importance: "Importante",
@@ -88,25 +96,29 @@ test("seed and capture every screen", async ({ page }, testInfo) => {
     });
     await addActivity(page, {
       title: "Escribir por la tesis",
-      icon: "✍️",
+      icon: "Escribir",
+      color: "Violeta",
       date: isoDay(),
       importance: "Normal",
     });
     await addActivity(page, {
       title: "App personal",
-      icon: "🔮",
+      icon: "Computador",
+      color: "Celeste",
       date: isoDay(1),
       importance: "Baja",
     });
     await addActivity(page, {
       title: "Crossfit",
-      icon: "🏋️",
+      icon: "Pesas",
+      color: "Naranja",
       date: isoDay(1),
       start: "17:00",
     });
     await addActivity(page, {
       title: "Pagar la luz",
-      icon: "💡",
+      icon: "Pagar",
+      color: "Ámbar",
       date: isoDay(-5),
     });
 

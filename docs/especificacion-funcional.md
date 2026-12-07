@@ -54,7 +54,7 @@ Marcar cada día qué hábitos se cumplieron, ver el progreso de la semana en cu
 Cada hábito tiene:
 
 - **Nombre** (ej.: "Francés 20m", "Vitamina", "Commit").
-- **Ícono** (opcional).
+- **Ícono** (opcional), elegido de una lista, y **color** (opcional), elegido de una paleta. El color pinta el ícono y tiñe la tarjeta.
 - **Color** (opcional, para los gráficos).
 - **Frecuencia esperada:** por defecto *todos los días*. Opcionalmente, *días fijos de la semana* (ej.: "Creatina: lunes, martes y jueves"). Un hábito solo aparece y cuenta en sus días.
 - **Fecha de inicio:** desde cuándo cuenta. Se pone sola al crearlo.
@@ -106,6 +106,8 @@ Además:
 
 Planear la semana con actividades únicas y recurrentes. Las recurrentes aparecen solas; el usuario solo agrega las únicas.
 
+Hay **dos calendarios** con las mismas funciones: **Personal** y **Trabajo**. Se cambia de uno a otro con un selector en la parte de arriba. Cada uno tiene sus propias atrasadas y su propia bandeja "Sin fecha"; la pantalla Hoy muestra los dos por separado.
+
 ### 4.2 Qué es una actividad
 
 Cada actividad tiene:
@@ -132,6 +134,7 @@ Cada actividad tiene:
   - En móvil: mantener presionado para arrastrar.
 - Las subtareas se abren y cierran desde la tarjeta, sin salir de la vista.
 - Agregar una actividad rápida: tocar un día y escribir el título. El resto de los datos es opcional.
+- **Duplicar** una actividad desde su menú: la copia queda justo debajo, en el mismo día, con las subtareas sin marcar. Si el original se repite, la copia es una actividad única.
 
 ### 4.4 Actividades recurrentes
 

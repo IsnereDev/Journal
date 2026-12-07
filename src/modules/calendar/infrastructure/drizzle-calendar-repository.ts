@@ -20,6 +20,7 @@ import type {
   SeriesPatch,
 } from "../application/ports";
 import type { Activity, Series, Subtask } from "../domain/activity";
+import { type ActivityIcon, isActivityIcon } from "../domain/activity-style";
 import {
   activity,
   activitySeries,
@@ -36,11 +37,17 @@ function shortTime(time: string | null): string | null {
   return time ? time.slice(0, TIME_LENGTH) : null;
 }
 
+function knownIcon(icon: string | null): ActivityIcon | null {
+  return icon !== null && isActivityIcon(icon) ? icon : null;
+}
+
 function toActivity(row: ActivityRow, subtasks: readonly Subtask[]): Activity {
   return {
     id: row.id,
+    calendar: row.calendar,
     title: row.title,
-    icon: row.icon,
+    icon: knownIcon(row.icon),
+    color: row.color,
     notes: row.notes,
     importance: row.importance,
     startTime: shortTime(row.startTime),
@@ -59,8 +66,10 @@ function toActivity(row: ActivityRow, subtasks: readonly Subtask[]): Activity {
 function toSeries(row: SeriesRow, subtaskTitles: readonly string[]): Series {
   return {
     id: row.id,
+    calendar: row.calendar,
     title: row.title,
-    icon: row.icon,
+    icon: knownIcon(row.icon),
+    color: row.color,
     notes: row.notes,
     importance: row.importance,
     startTime: shortTime(row.startTime),
@@ -156,13 +165,14 @@ export function createDrizzleCalendarRepository(
       );
     },
 
-    async listActivities(userId, range) {
+    async listActivities(userId, calendar, range) {
       const rows = await db
         .select()
         .from(activity)
         .where(
           and(
             eq(activity.userId, userId),
+            eq(activity.calendar, calendar),
             or(
               between(activity.scheduledDate, range.from, range.to),
               between(activity.occurrenceDate, range.from, range.to),
@@ -172,13 +182,14 @@ export function createDrizzleCalendarRepository(
       return withSubtasks(rows);
     },
 
-    async listOverdue(userId, before) {
+    async listOverdue(userId, calendar, before) {
       const rows = await db
         .select()
         .from(activity)
         .where(
           and(
             eq(activity.userId, userId),
+            eq(activity.calendar, calendar),
             lt(activity.scheduledDate, before),
             isNull(activity.completedAt),
             isNull(activity.seriesId),
@@ -187,13 +198,14 @@ export function createDrizzleCalendarRepository(
       return withSubtasks(rows);
     },
 
-    async listUndated(userId) {
+    async listUndated(userId, calendar) {
       const rows = await db
         .select()
         .from(activity)
         .where(
           and(
             eq(activity.userId, userId),
+            eq(activity.calendar, calendar),
             isNull(activity.scheduledDate),
             isNull(activity.completedAt),
           ),
@@ -201,13 +213,14 @@ export function createDrizzleCalendarRepository(
       return withSubtasks(rows);
     },
 
-    async listSeries(userId, range) {
+    async listSeries(userId, calendar, range) {
       const rows = await db
         .select()
         .from(activitySeries)
         .where(
           and(
             eq(activitySeries.userId, userId),
+            eq(activitySeries.calendar, calendar),
             lte(activitySeries.startsOn, range.to),
             or(
               isNull(activitySeries.endsOn),

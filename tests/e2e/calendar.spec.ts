@@ -106,6 +106,45 @@ test("deleting one occurrence keeps the rest of the series", async ({
   await expect(card(page, title)).toHaveCount(1);
 });
 
+test("an activity can be duplicated right below the original", async ({
+  page,
+}, testInfo) => {
+  const title = unique("Release", testInfo.project.name);
+
+  await page.goto("/calendario");
+  await quickAddToday(page, title);
+
+  await page.getByRole("button", { name: `Opciones de ${title}` }).click();
+  await page.getByRole("menuitem", { name: "Duplicar" }).click();
+
+  await expect(card(todayColumn(page), title)).toHaveCount(2);
+  await page.reload();
+  await expect(card(todayColumn(page), title)).toHaveCount(2);
+});
+
+test("an activity gets an icon and a color from the lists", async ({
+  page,
+}, testInfo) => {
+  const title = unique("Boxeo", testInfo.project.name);
+
+  await page.goto("/calendario");
+  await openNewActivity(page);
+  await page.getByLabel("Título", { exact: true }).fill(title);
+  await page.getByLabel("Fecha", { exact: true }).fill(isoDay());
+  await page.getByRole("button", { name: /^Ícono y color/ }).click();
+  await page.getByRole("button", { name: "Rojo", exact: true }).click();
+  await page.getByRole("button", { name: "Boxeo", exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: "Ícono y color: Boxeo, Rojo" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Crear actividad" }).click();
+
+  await expect(card(todayColumn(page), title)).toHaveAttribute(
+    "data-activity-color",
+    "red",
+  );
+});
+
 test("subtasks can be added and checked from the card", async ({
   page,
 }, testInfo) => {

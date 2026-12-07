@@ -11,6 +11,11 @@ import {
   INVALID_INPUT,
 } from "@/shared/ui/action";
 import type { CalendarError, ItemDetails } from "../application/use-cases";
+import {
+  ACTIVITY_COLORS,
+  ACTIVITY_ICONS,
+  CALENDAR_KINDS,
+} from "../domain/activity-style";
 import { calendar } from "../index";
 
 const MESSAGES: Record<CalendarError, string> = {
@@ -22,6 +27,7 @@ const MESSAGES: Record<CalendarError, string> = {
   invalid_time:
     "Revisa las horas: la de fin debe ser posterior a la de inicio.",
   invalid_recurrence: "Revisa los días elegidos para la repetición.",
+  invalid_style: "Elige un ícono y un color de la lista.",
 };
 
 const MAX_SUBTASKS = 30;
@@ -44,7 +50,8 @@ const weekday = z.union([
 
 const content = z.object({
   title: z.string().max(300),
-  icon: z.string().max(16).nullable(),
+  icon: z.enum(ACTIVITY_ICONS).nullable(),
+  color: z.enum(ACTIVITY_COLORS).nullable(),
   notes: z.string().max(4000).nullable(),
   importance: z.enum(["important", "normal", "low"]).nullable(),
   startTime: z.string().max(8).nullable(),
@@ -96,7 +103,7 @@ const itemEdit = z.object({
 const orderedKeys = z.array(itemKey).max(MAX_ITEMS_PER_DAY);
 
 function refresh(): void {
-  revalidatePath("/calendario");
+  revalidatePath("/calendario", "layout");
   revalidatePath("/hoy");
 }
 
@@ -108,14 +115,30 @@ function respond(
 }
 
 export async function createActivityAction(
+  kind: unknown,
   input: unknown,
 ): Promise<ActionResult> {
   const user = await requireSecuredUser();
-  const parsed = newActivity.safeParse(input);
+  const parsed = z
+    .object({ kind: z.enum(CALENDAR_KINDS), input: newActivity })
+    .safeParse({ kind, input });
   if (!parsed.success) {
     return actionError(INVALID_INPUT);
   }
-  return respond(await calendar.createActivity(user.id, parsed.data));
+  return respond(
+    await calendar.createActivity(user.id, parsed.data.kind, parsed.data.input),
+  );
+}
+
+export async function duplicateItemAction(key: unknown): Promise<ActionResult> {
+  const user = await requireSecuredUser();
+  const parsed = itemKey.safeParse(key);
+  if (!parsed.success) {
+    return actionError(INVALID_INPUT);
+  }
+  return respond(
+    await calendar.duplicateItem(user.id, parsed.data, await getToday()),
+  );
 }
 
 export async function updateItemAction(

@@ -30,6 +30,7 @@ function content(title: string) {
   return {
     title,
     icon: null,
+    color: null,
     notes: null,
     importance: null,
     startTime: null,
@@ -38,7 +39,7 @@ function content(title: string) {
 }
 
 async function create(title: string, date: string, repeat: Repeat | null) {
-  const result = await calendar.createActivity(userId, {
+  const result = await calendar.createActivity(userId, "personal", {
     content: content(title),
     date: isoDate(date),
     subtasks: [],
@@ -50,7 +51,7 @@ async function create(title: string, date: string, repeat: Repeat | null) {
 }
 
 function week(day: string) {
-  return calendar.getWeek(userId, isoDate(day), today);
+  return calendar.getWeek(userId, "personal", isoDate(day), today);
 }
 
 function itemsOn(view: CalendarWeek, date: string) {
@@ -228,7 +229,7 @@ describe("stale keys", () => {
 
 describe("invalid yearly dates", () => {
   it("are rejected instead of crashing", async () => {
-    const result = await calendar.createActivity(userId, {
+    const result = await calendar.createActivity(userId, "personal", {
       content: content("Imposible"),
       date: friday,
       subtasks: [],

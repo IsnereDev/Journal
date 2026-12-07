@@ -298,9 +298,9 @@ Tablas que administra Better Auth: `user`, `session`, `account`, `verification`,
 
 | Tabla | Columnas principales | Notas |
 |---|---|---|
-| `activity_series` | `id`, `user_id`, `title`, `icon`, `notes`, `importance`, `start_time`, `end_time`, `rrule`, `starts_on`, `ends_on`, `previous_series_id` | La regla de repetición. `rrule` es texto en formato RFC 5545. |
+| `activity_series` | `id`, `user_id`, `calendar` (`personal` o `work`), `title`, `icon`, `color`, `notes`, `importance`, `start_time`, `end_time`, `rrule`, `starts_on`, `ends_on`, `previous_series_id` | La regla de repetición. `rrule` es texto en formato RFC 5545. |
 | `activity_series_subtask` | `id`, `series_id`, `title`, `position` | Plantilla de subtareas de la serie. |
-| `activity` | `id`, `user_id`, `title`, `icon`, `notes`, `importance`, `scheduled_date` (nulo = "Sin fecha"), `start_time`, `end_time`, `position`, `completed_at`, `series_id`, `occurrence_date`, `cancelled` | Actividad única, u ocurrencia de una serie que ya tiene estado propio. `UNIQUE (series_id, occurrence_date)`. |
+| `activity` | `id`, `user_id`, `calendar`, `title`, `icon`, `color`, `notes`, `importance`, `scheduled_date` (nulo = "Sin fecha"), `start_time`, `end_time`, `position`, `completed_at`, `series_id`, `occurrence_date`, `cancelled` | Actividad única, u ocurrencia de una serie que ya tiene estado propio. `UNIQUE (series_id, occurrence_date)`. |
 | `activity_subtask` | `id`, `activity_id`, `title`, `position`, `completed_at` | |
 
 `importance` es un tipo enumerado: `important`, `normal`, `low`, o nulo para "sin importancia" (decisión D3).

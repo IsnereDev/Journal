@@ -1,5 +1,12 @@
 import type { IsoDate } from "@/shared/domain/local-date";
 import { err, ok, type Result } from "@/shared/domain/result";
+import {
+  type ActivityColor,
+  type ActivityIcon,
+  type CalendarKind,
+  isActivityColor,
+  isActivityIcon,
+} from "./activity-style";
 
 export type Importance = "important" | "normal" | "low";
 
@@ -17,7 +24,8 @@ export type Subtask = {
 
 export type ActivityContent = {
   readonly title: string;
-  readonly icon: string | null;
+  readonly icon: ActivityIcon | null;
+  readonly color: ActivityColor | null;
   readonly notes: string | null;
   readonly importance: Importance | null;
   readonly startTime: string | null;
@@ -26,6 +34,7 @@ export type ActivityContent = {
 
 export type Activity = ActivityContent & {
   readonly id: string;
+  readonly calendar: CalendarKind;
   readonly scheduledDate: IsoDate | null;
   readonly position: number | null;
   readonly completed: boolean;
@@ -38,6 +47,7 @@ export type Activity = ActivityContent & {
 
 export type Series = ActivityContent & {
   readonly id: string;
+  readonly calendar: CalendarKind;
   readonly rrule: string;
   readonly startsOn: IsoDate;
   readonly endsOn: IsoDate | null;
@@ -45,7 +55,7 @@ export type Series = ActivityContent & {
   readonly subtaskTitles: readonly string[];
 };
 
-export type ContentError = "invalid_title" | "invalid_time";
+export type ContentError = "invalid_title" | "invalid_time" | "invalid_style";
 
 const TITLE_MAX_LENGTH = 120;
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -60,12 +70,24 @@ function normalizeTime(
   return TIME_PATTERN.test(shortened) ? ok(shortened) : err("invalid_time");
 }
 
+export type ContentInput = Omit<ActivityContent, "icon" | "color"> & {
+  readonly icon: string | null;
+  readonly color: string | null;
+};
+
 export function normalizeContent(
-  content: ActivityContent,
+  content: ContentInput,
 ): Result<ActivityContent, ContentError> {
   const title = content.title.trim();
   if (title.length === 0 || title.length > TITLE_MAX_LENGTH) {
     return err("invalid_title");
+  }
+  const { icon, color } = content;
+  if (
+    (icon !== null && !isActivityIcon(icon)) ||
+    (color !== null && !isActivityColor(color))
+  ) {
+    return err("invalid_style");
   }
   const startTime = normalizeTime(content.startTime);
   const endTime = normalizeTime(content.endTime);
@@ -85,7 +107,8 @@ export function normalizeContent(
   }
   return ok({
     title,
-    icon: content.icon?.trim() || null,
+    icon,
+    color,
     notes: content.notes?.trim() || null,
     importance: content.importance,
     startTime: startTime.value,

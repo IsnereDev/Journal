@@ -7,7 +7,7 @@ import {
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { calendar } from "@/modules/calendar";
+import { type CalendarWeek, calendar } from "@/modules/calendar";
 import { TodayActivities } from "@/modules/calendar/ui/today-activities";
 import { habits } from "@/modules/habits";
 import { TodayHabits } from "@/modules/habits/ui/today-habits";
@@ -52,13 +52,49 @@ function Empty({ children }: { children: ReactNode }) {
   return <p className="py-4 text-sm text-muted-foreground">{children}</p>;
 }
 
+function ActivitiesPanel({
+  title,
+  href,
+  week,
+  empty,
+}: {
+  title: string;
+  href: string;
+  week: CalendarWeek;
+  empty: string;
+}) {
+  const items = week.days.find((day) => day.isToday)?.items ?? [];
+  const overdueCount = week.overdue.length;
+  return (
+    <Panel title={title} href={href} linkLabel="Ver calendario">
+      {overdueCount > 0 ? (
+        <Link
+          href={href}
+          className="mb-2 flex items-center gap-2 rounded-xl border border-overdue-accent/35 bg-overdue-accent/15 px-3 py-2 text-sm font-medium text-overdue outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+        >
+          <AlarmClockIcon className="size-4" aria-hidden />
+          {overdueCount === 1
+            ? "Tienes 1 actividad atrasada"
+            : `Tienes ${overdueCount} actividades atrasadas`}
+        </Link>
+      ) : null}
+      {items.length > 0 ? (
+        <TodayActivities items={items} />
+      ) : (
+        <Empty>{empty}</Empty>
+      )}
+    </Panel>
+  );
+}
+
 export default async function TodayPage() {
   const user = await requireSecuredUser();
   const today = await getToday();
 
-  const [habitWeek, calendarWeek, courses] = await Promise.all([
+  const [habitWeek, personalWeek, workWeek, courses] = await Promise.all([
     habits.getWeek(user.id, today, today),
-    calendar.getWeek(user.id, today, today),
+    calendar.getWeek(user.id, "personal", today, today),
+    calendar.getWeek(user.id, "work", today, today),
     languages.listCourses(user.id),
   ]);
   const activeCourse = courses.find((course) => !course.archived);
@@ -67,14 +103,12 @@ export default async function TodayPage() {
     : null;
 
   const todayHabits = todayHabitsOf(habitWeek);
-  const todayItems = calendarWeek.days.find((day) => day.isToday)?.items ?? [];
-  const overdueCount = calendarWeek.overdue.length;
 
   return (
     <>
       <PageHeader title={`Hola, ${user.name}`} subtitle={longDate(today)} />
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-3">
         <Panel title="Hábitos" href="/habitos" linkLabel="Ver semana">
           {todayHabits.length > 0 ? (
             <TodayHabits habits={todayHabits} date={today} />
@@ -83,31 +117,22 @@ export default async function TodayPage() {
           )}
         </Panel>
 
-        <Panel
-          title="Actividades"
+        <ActivitiesPanel
+          title="Personal"
           href="/calendario"
-          linkLabel="Ver calendario"
-        >
-          {overdueCount > 0 ? (
-            <Link
-              href="/calendario"
-              className="mb-2 flex items-center gap-2 rounded-xl border border-overdue-accent/35 bg-overdue-accent/15 px-3 py-2 text-sm font-medium text-overdue outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
-            >
-              <AlarmClockIcon className="size-4" aria-hidden />
-              {overdueCount === 1
-                ? "Tienes 1 actividad atrasada"
-                : `Tienes ${overdueCount} actividades atrasadas`}
-            </Link>
-          ) : null}
-          {todayItems.length > 0 ? (
-            <TodayActivities items={todayItems} />
-          ) : (
-            <Empty>No hay actividades para hoy.</Empty>
-          )}
-        </Panel>
+          week={personalWeek}
+          empty="No hay actividades para hoy."
+        />
+
+        <ActivitiesPanel
+          title="Trabajo"
+          href="/calendario/trabajo"
+          week={workWeek}
+          empty="No hay tareas del trabajo para hoy."
+        />
 
         {study ? (
-          <section className="flex flex-wrap items-center justify-between gap-4 rounded-3xl glass p-5 lg:col-span-2">
+          <section className="flex flex-wrap items-center justify-between gap-4 rounded-3xl glass p-5 lg:col-span-2 xl:col-span-3">
             <div className="flex items-center gap-4">
               <span className="flex size-12 items-center justify-center rounded-2xl bg-streak/12">
                 <FlameIcon className="size-6 text-streak" aria-hidden />

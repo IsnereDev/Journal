@@ -20,6 +20,11 @@ export type {
 } from "./application/use-cases";
 export type { ActivityContent, Importance, Subtask } from "./domain/activity";
 export type {
+  ActivityColor,
+  ActivityIcon,
+  CalendarKind,
+} from "./domain/activity-style";
+export type {
   CalendarDay,
   CalendarItem,
   CalendarWeek,

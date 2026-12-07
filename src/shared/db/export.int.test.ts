@@ -39,12 +39,13 @@ async function fillAccount(userId: string) {
   const content = {
     title: "Boxeo",
     icon: null,
+    color: null,
     notes: "Llevar vendas",
     importance: "important" as const,
     startTime: "18:00",
     endTime: null,
   };
-  await calendar.createActivity(userId, {
+  await calendar.createActivity(userId, "personal", {
     content,
     date: today,
     subtasks: ["Guantes"],
@@ -53,7 +54,7 @@ async function fillAccount(userId: string) {
       end: { kind: "never" },
     },
   });
-  await calendar.createActivity(userId, {
+  await calendar.createActivity(userId, "personal", {
     content: { ...content, title: "Mercado" },
     date: today,
     subtasks: ["Frutas"],
