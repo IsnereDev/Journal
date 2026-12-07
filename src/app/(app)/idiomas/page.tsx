@@ -28,10 +28,7 @@ export default async function LanguagesPage({
   if (!selected) {
     return (
       <>
-        <PageHeader
-          title="Idiomas"
-          subtitle="Abre la clase del día con un botón y lleva tu racha."
-        />
+        <PageHeader title="Idiomas" />
         <div className="max-w-2xl rounded-2xl glass p-6">
           <h2 className="mb-4 text-xl font-semibold">Crea tu primer curso</h2>
           <NewCourseForm suggestion="Inglés" />
@@ -47,10 +44,7 @@ export default async function LanguagesPage({
 
   return (
     <>
-      <PageHeader
-        title="Idiomas"
-        subtitle="Abre la clase del día con un botón y lleva tu racha."
-      />
+      <PageHeader title="Idiomas" />
 
       <nav aria-label="Cursos" className="mb-6 flex flex-wrap gap-2">
         {courses.map((course) => (
