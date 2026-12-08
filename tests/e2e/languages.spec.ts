@@ -105,8 +105,6 @@ test("today shows habits, activities and the study shortcut", async ({
   await page.goto("/hoy");
 
   await expect(page.getByRole("heading", { name: "Hábitos" })).toBeVisible();
-  await expect(
-    page.getByRole("heading", { name: "Actividades" }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Personal" })).toBeVisible();
   await expect(page.getByRole("heading", { name: /de racha/ })).toBeVisible();
 });

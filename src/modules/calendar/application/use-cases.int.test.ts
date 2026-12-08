@@ -5,6 +5,7 @@ import {
   createTestUser,
 } from "../../../../tests/integration/database";
 import type { ActivityContent } from "../domain/activity";
+import type { CalendarKind } from "../domain/activity-style";
 import type { CalendarWeek } from "../domain/calendar-week";
 import { createDrizzleCalendarRepository } from "../infrastructure/drizzle-calendar-repository";
 import { createCalendarUseCases, type Repeat } from "./use-cases";
@@ -31,6 +32,7 @@ function content(title: string, extra: Partial<ActivityContent> = {}) {
   return {
     title,
     icon: null,
+    color: null,
     notes: null,
     importance: null,
     startTime: null,
@@ -42,21 +44,30 @@ function content(title: string, extra: Partial<ActivityContent> = {}) {
 async function create(
   title: string,
   date: string | null,
-  options: { repeat?: Repeat; subtasks?: string[] } = {},
+  options: {
+    repeat?: Repeat;
+    subtasks?: string[];
+    calendar?: CalendarKind;
+    extra?: Partial<ActivityContent>;
+  } = {},
 ) {
-  const result = await calendar.createActivity(userId, {
-    content: content(title),
-    date: date ? isoDate(date) : null,
-    subtasks: options.subtasks ?? [],
-    repeat: options.repeat ?? null,
-  });
+  const result = await calendar.createActivity(
+    userId,
+    options.calendar ?? "personal",
+    {
+      content: content(title, options.extra),
+      date: date ? isoDate(date) : null,
+      subtasks: options.subtasks ?? [],
+      repeat: options.repeat ?? null,
+    },
+  );
   if (!result.ok) {
     throw new Error(result.error);
   }
 }
 
-function week(day = today) {
-  return calendar.getWeek(userId, day, today);
+function week(day = today, kind: CalendarKind = "personal") {
+  return calendar.getWeek(userId, kind, day, today);
 }
 
 function itemsOn(view: CalendarWeek, date: string) {
@@ -187,25 +198,25 @@ describe("unique activities", () => {
   });
 
   it("reject invalid input", async () => {
-    const blank = await calendar.createActivity(userId, {
+    const blank = await calendar.createActivity(userId, "personal", {
       content: content("  "),
       date: thursday,
       subtasks: [],
       repeat: null,
     });
-    const noDate = await calendar.createActivity(userId, {
+    const noDate = await calendar.createActivity(userId, "personal", {
       content: content("Boxeo"),
       date: null,
       subtasks: [],
       repeat: boxing,
     });
-    const badEnd = await calendar.createActivity(userId, {
+    const badEnd = await calendar.createActivity(userId, "personal", {
       content: content("Boxeo"),
       date: thursday,
       subtasks: [],
       repeat: { ...boxing, end: { kind: "on", date: monday } },
     });
-    const badRule = await calendar.createActivity(userId, {
+    const badRule = await calendar.createActivity(userId, "personal", {
       content: content("Boxeo"),
       date: thursday,
       subtasks: [],
@@ -535,7 +546,7 @@ describe("isolation between users", () => {
     await create("Privado", thursday);
     const stranger = await createTestUser(db);
 
-    const view = await calendar.getWeek(stranger, today, today);
+    const view = await calendar.getWeek(stranger, "personal", today, today);
 
     expect(view.days.flatMap((day) => day.items)).toEqual([]);
     expect(view.overdue).toEqual([]);
@@ -582,5 +593,139 @@ describe("isolation between users", () => {
     });
     expect(titlesOn(after, wednesday)).toEqual(["Boxeo"]);
     expect(await calendar.getItemDetails(stranger, uniqueKey)).toBeNull();
+  });
+});
+
+describe("the work calendar", () => {
+  it("keeps its activities apart from the personal ones", async () => {
+    await create("Release notes", thursday, { calendar: "work" });
+    await create("Boxeo", thursday);
+
+    expect(titlesOn(await week(today, "work"), thursday)).toEqual([
+      "Release notes",
+    ]);
+    expect(titlesOn(await week(), thursday)).toEqual(["Boxeo"]);
+  });
+
+  it("keeps its overdue and undated activities apart", async () => {
+    await create("Revisar PRs", monday, { calendar: "work" });
+    await create("Cierre de semana", null, { calendar: "work" });
+
+    const personal = await week();
+    const work = await week(today, "work");
+
+    expect(personal.overdue).toEqual([]);
+    expect(personal.undated).toEqual([]);
+    expect(work.overdue.map((item) => item.title)).toEqual(["Revisar PRs"]);
+    expect(work.undated.map((item) => item.title)).toEqual([
+      "Cierre de semana",
+    ]);
+  });
+
+  it("keeps a repeated activity in the work calendar after editing and completing it", async () => {
+    await create("Daily", monday, {
+      calendar: "work",
+      repeat: {
+        recurrence: {
+          kind: "weekly",
+          everyWeeks: 1,
+          weekdays: [1, 2, 3, 4, 5],
+        },
+        end: { kind: "never" },
+      },
+    });
+    const key = keyOn(await week(today, "work"), thursday, "Daily");
+
+    await calendar.setCompleted(userId, key, true, today);
+    await calendar.updateItem(
+      userId,
+      keyOn(await week(today, "work"), friday, "Daily"),
+      { content: content("Daily con el equipo") },
+      "following",
+    );
+
+    const work = await week(today, "work");
+    expect(titlesOn(work, thursday)).toEqual(["Daily"]);
+    expect(itemsOn(work, thursday)[0]?.completed).toBe(true);
+    expect(titlesOn(work, friday)).toEqual(["Daily con el equipo"]);
+    expect(titlesOn(await week(), friday)).toEqual([]);
+  });
+});
+
+describe("icons and colors", () => {
+  it("are saved with the activity", async () => {
+    await create("Boxeo", thursday, {
+      extra: { icon: "boxing-glove", color: "red" },
+    });
+
+    expect(itemsOn(await week(), thursday)[0]).toMatchObject({
+      icon: "boxing-glove",
+      color: "red",
+    });
+  });
+
+  it("are rejected when they are not in the catalog", async () => {
+    const result = await calendar.createActivity(userId, "personal", {
+      content: { ...content("Boxeo"), icon: "🥊" },
+      date: thursday,
+      subtasks: [],
+      repeat: null,
+    });
+
+    expect(result).toEqual({ ok: false, error: "invalid_style" });
+  });
+});
+
+describe("duplicating", () => {
+  it("places a copy right below the original with its subtasks unchecked", async () => {
+    await create("Boxeo", thursday, {
+      subtasks: ["Guantes", "Vendas"],
+      extra: { icon: "boxing-glove", color: "red", notes: "Llevar agua" },
+    });
+    await create("Mercado", thursday);
+    const original = keyOn(await week(), thursday, "Boxeo");
+    await calendar.setSubtaskCompleted(userId, original, 0, true);
+
+    const result = await calendar.duplicateItem(userId, original, today);
+
+    const items = itemsOn(await week(), thursday);
+    expect(result.ok).toBe(true);
+    expect(items.map((item) => item.title)).toEqual([
+      "Boxeo",
+      "Boxeo",
+      "Mercado",
+    ]);
+    expect(items[1]).toMatchObject({
+      icon: "boxing-glove",
+      color: "red",
+      notes: "Llevar agua",
+      completed: false,
+      isRecurring: false,
+    });
+    expect(items[1]?.subtasks.map((one) => one.completed)).toEqual([
+      false,
+      false,
+    ]);
+  });
+
+  it("turns a repetition into a single activity and leaves the series alone", async () => {
+    await create("Boxeo", monday, { repeat: boxing });
+    const occurrence = keyOn(await week(), friday, "Boxeo");
+
+    await calendar.duplicateItem(userId, occurrence, today);
+
+    const items = itemsOn(await week(), friday);
+    expect(items.map((item) => item.isRecurring)).toEqual([true, false]);
+    expect(titlesOn(await week(), wednesday)).toEqual(["Boxeo"]);
+  });
+
+  it("keeps the copy in the same calendar", async () => {
+    await create("Release notes", null, { calendar: "work" });
+    const original = (await week(today, "work")).undated[0]?.key ?? "";
+
+    await calendar.duplicateItem(userId, original, today);
+
+    expect((await week(today, "work")).undated).toHaveLength(2);
+    expect((await week()).undated).toHaveLength(0);
   });
 });

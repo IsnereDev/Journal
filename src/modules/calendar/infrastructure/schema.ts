@@ -16,12 +16,17 @@ import {
 } from "drizzle-orm/pg-core";
 import { user } from "@/modules/identity/infrastructure/auth-schema";
 import { auditColumns, primaryId } from "@/shared/db/columns";
+import { ACTIVITY_COLORS, CALENDAR_KINDS } from "../domain/activity-style";
 
 export const activityImportance = pgEnum("activity_importance", [
   "important",
   "normal",
   "low",
 ]);
+
+export const activityCalendar = pgEnum("activity_calendar", CALENDAR_KINDS);
+
+export const activityColor = pgEnum("activity_color", ACTIVITY_COLORS);
 
 export const activitySeries = pgTable(
   "activity_series",
@@ -30,8 +35,10 @@ export const activitySeries = pgTable(
     userId: uuid("user_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
+    calendar: activityCalendar("calendar").notNull().default("personal"),
     title: text("title").notNull(),
     icon: text("icon"),
+    color: activityColor("color"),
     notes: text("notes"),
     importance: activityImportance("importance"),
     startTime: time("start_time"),
@@ -46,7 +53,11 @@ export const activitySeries = pgTable(
     ...auditColumns,
   },
   (table) => [
-    index("activity_series_user_idx").on(table.userId, table.startsOn),
+    index("activity_series_user_idx").on(
+      table.userId,
+      table.calendar,
+      table.startsOn,
+    ),
     check(
       "activity_series_title_not_blank",
       sql`length(trim(${table.title})) > 0`,
@@ -79,8 +90,10 @@ export const activity = pgTable(
     userId: uuid("user_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
+    calendar: activityCalendar("calendar").notNull().default("personal"),
     title: text("title").notNull(),
     icon: text("icon"),
+    color: activityColor("color"),
     notes: text("notes"),
     importance: activityImportance("importance"),
     scheduledDate: date("scheduled_date", { mode: "string" }),
@@ -96,9 +109,13 @@ export const activity = pgTable(
     ...auditColumns,
   },
   (table) => [
-    index("activity_user_date_idx").on(table.userId, table.scheduledDate),
+    index("activity_user_date_idx").on(
+      table.userId,
+      table.calendar,
+      table.scheduledDate,
+    ),
     index("activity_overdue_idx")
-      .on(table.userId, table.scheduledDate)
+      .on(table.userId, table.calendar, table.scheduledDate)
       .where(sql`${table.completedAt} is null and ${table.seriesId} is null`),
     unique("activity_series_occurrence_unique").on(
       table.seriesId,

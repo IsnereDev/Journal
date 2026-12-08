@@ -1,5 +1,6 @@
 import type { IsoDate } from "@/shared/domain/local-date";
 import type { Activity, ActivityContent, Series } from "../domain/activity";
+import type { CalendarKind } from "../domain/activity-style";
 
 export type DateRange = {
   readonly from: IsoDate;
@@ -7,6 +8,7 @@ export type DateRange = {
 };
 
 export type NewActivity = ActivityContent & {
+  readonly calendar: CalendarKind;
   readonly scheduledDate: IsoDate | null;
   readonly seriesId: string | null;
   readonly occurrenceDate: IsoDate | null;
@@ -20,6 +22,7 @@ export type ActivityPatch = Partial<ActivityContent> & {
 };
 
 export type NewSeries = ActivityContent & {
+  readonly calendar: CalendarKind;
   readonly rrule: string;
   readonly startsOn: IsoDate;
   readonly endsOn: IsoDate | null;
@@ -41,10 +44,22 @@ export interface CalendarRepository {
   inTransaction<T>(
     work: (calendar: CalendarRepository) => Promise<T>,
   ): Promise<T>;
-  listActivities(userId: string, range: DateRange): Promise<Activity[]>;
-  listOverdue(userId: string, before: IsoDate): Promise<Activity[]>;
-  listUndated(userId: string): Promise<Activity[]>;
-  listSeries(userId: string, range: DateRange): Promise<Series[]>;
+  listActivities(
+    userId: string,
+    calendar: CalendarKind,
+    range: DateRange,
+  ): Promise<Activity[]>;
+  listOverdue(
+    userId: string,
+    calendar: CalendarKind,
+    before: IsoDate,
+  ): Promise<Activity[]>;
+  listUndated(userId: string, calendar: CalendarKind): Promise<Activity[]>;
+  listSeries(
+    userId: string,
+    calendar: CalendarKind,
+    range: DateRange,
+  ): Promise<Series[]>;
   findActivity(userId: string, activityId: string): Promise<Activity | null>;
   findOccurrence(
     userId: string,

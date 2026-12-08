@@ -37,7 +37,6 @@ export default async function HabitsPage({
     <>
       <PageHeader
         title="Hábitos"
-        subtitle="Marca lo que cumpliste. La semana se arma sola."
         actions={
           <>
             <Button variant="outline" asChild>

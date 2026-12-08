@@ -242,6 +242,7 @@ describe("normalizeContent", () => {
   const content = {
     title: "  Boxeo ",
     icon: null,
+    color: null,
     notes: "  ",
     importance: null,
     startTime: "18:00:00",
@@ -254,6 +255,7 @@ describe("normalizeContent", () => {
       value: {
         title: "Boxeo",
         icon: null,
+        color: null,
         notes: null,
         importance: null,
         startTime: "18:00",
@@ -281,6 +283,30 @@ describe("normalizeContent", () => {
         error: "invalid_time",
       });
     }
+  });
+
+  it("keeps an icon and a color from the catalog", () => {
+    const result = normalizeContent({
+      ...content,
+      icon: "boxing-glove",
+      color: "red",
+    });
+
+    expect(result).toMatchObject({
+      ok: true,
+      value: { icon: "boxing-glove", color: "red" },
+    });
+  });
+
+  it("rejects an icon or a color outside the catalog", () => {
+    expect(normalizeContent({ ...content, icon: "🥊" })).toEqual({
+      ok: false,
+      error: "invalid_style",
+    });
+    expect(normalizeContent({ ...content, color: "#ff0000" })).toEqual({
+      ok: false,
+      error: "invalid_style",
+    });
   });
 
   it("accepts an activity without any time", () => {

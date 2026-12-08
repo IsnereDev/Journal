@@ -5,6 +5,7 @@ import { CSS } from "@dnd-kit/utilities";
 import {
   CheckIcon,
   ChevronDownIcon,
+  CopyIcon,
   GripVerticalIcon,
   ListPlusIcon,
   MoreHorizontalIcon,
@@ -26,10 +27,12 @@ import { dayAndMonth, shortWeekday, timeLabel } from "@/shared/ui/date-format";
 import { cn } from "@/shared/ui/utils";
 import type { Importance } from "../domain/activity";
 import type { CalendarItem } from "../domain/calendar-week";
+import { ActivityIconMark } from "./activity-style";
 
 export type CardHandlers = {
   readonly onToggle: (item: CalendarItem) => void;
   readonly onEdit: (item: CalendarItem) => void;
+  readonly onDuplicate: (item: CalendarItem) => void;
   readonly onDelete: (item: CalendarItem) => void;
   readonly onToggleSubtask: (
     item: CalendarItem,
@@ -80,7 +83,7 @@ function RoundCheck({
       aria-checked={checked}
       aria-label={label}
       onClick={onToggle}
-      className="-m-2 flex shrink-0 items-center justify-center rounded-full p-2 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+      className="-m-2 flex shrink-0 items-center justify-center rounded-full p-2 outline-none focus-visible:[&>span]:ring-[3px] focus-visible:[&>span]:ring-ring/50"
     >
       <span
         className={cn(
@@ -121,12 +124,12 @@ function Subtasks({
   }
 
   return (
-    <div className="mt-3 grid gap-1.5 border-t pt-3">
-      <ul className="grid gap-1.5">
+    <div className="mt-3 grid min-w-0 grid-cols-1 gap-1.5 border-t pt-3">
+      <ul className="grid min-w-0 grid-cols-1 gap-1.5">
         {item.subtasks.map((subtask) => (
           <li
             key={subtask.position}
-            className="group/subtask flex items-center gap-2 text-sm"
+            className="group/subtask relative flex min-w-0 items-start gap-2 text-sm leading-snug"
           >
             <RoundCheck
               small
@@ -142,7 +145,7 @@ function Subtasks({
             />
             <span
               className={cn(
-                "min-w-0 flex-1 break-words",
+                "min-w-0 flex-1 pt-px break-words",
                 subtask.completed && "text-muted-foreground line-through",
               )}
             >
@@ -152,21 +155,21 @@ function Subtasks({
               type="button"
               aria-label={`Quitar ${subtask.title}`}
               onClick={() => handlers.onDeleteSubtask(item, subtask.position)}
-              className="rounded p-1 text-muted-foreground opacity-60 outline-none hover:text-destructive focus-visible:ring-[3px] focus-visible:ring-ring/50 md:opacity-0 md:group-hover/subtask:opacity-100 md:focus-visible:opacity-100"
+              className="-my-0.5 shrink-0 rounded-md bg-tile p-1 text-muted-foreground opacity-60 outline-none hover:text-destructive focus-visible:ring-[3px] focus-visible:ring-ring/50 md:absolute md:top-0 md:right-0 md:my-0 md:opacity-0 md:shadow-sm md:group-hover/subtask:opacity-100 md:focus-visible:opacity-100"
             >
               <XIcon className="size-3.5" aria-hidden />
             </button>
           </li>
         ))}
       </ul>
-      <form onSubmit={add} className="flex items-center gap-1.5">
+      <form onSubmit={add} className="flex min-w-0 items-center gap-1.5">
         <PlusIcon className="size-4 text-muted-foreground" aria-hidden />
         <input
           name="subtask"
           aria-label={`Nueva subtarea de ${item.title}`}
-          placeholder="Agregar subtarea"
+          placeholder="Agregar"
           maxLength={120}
-          className="h-8 min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+          className="h-8 w-0 min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
         />
       </form>
     </div>
@@ -194,8 +197,10 @@ export function ActivityCardView({
   return (
     <article
       aria-label={item.title}
+      data-activity-color={item.color ?? undefined}
       className={cn(
-        "rounded-2xl border border-tile-border bg-tile p-2.5 text-left shadow-[0_6px_16px_-10px_rgb(15_60_80/0.3)] transition-shadow",
+        "min-w-0 overflow-hidden rounded-2xl border p-2.5 text-left shadow-[0_6px_16px_-10px_rgb(15_60_80/0.3)] transition-shadow",
+        item.color ? "activity-tint" : "border-tile-border bg-tile",
         dragging && "shadow-lg ring-2 ring-primary/30",
         item.completed && "opacity-70",
       )}
@@ -210,11 +215,15 @@ export function ActivityCardView({
         </span>
         <p
           className={cn(
-            "min-w-0 flex-1 text-sm leading-snug font-medium [overflow-wrap:anywhere]",
+            "min-w-0 flex-1 text-sm leading-snug font-medium break-words",
             item.completed && "text-muted-foreground line-through",
           )}
         >
-          {item.icon ? <span aria-hidden>{item.icon} </span> : null}
+          <ActivityIconMark
+            icon={item.icon}
+            color={item.color}
+            className="mr-1 inline-block align-[-3px]"
+          />
           {item.title}
         </p>
       </div>
@@ -281,6 +290,10 @@ export function ActivityCardView({
               <DropdownMenuItem onSelect={() => handlers.onEdit(item)}>
                 <PencilIcon aria-hidden />
                 Editar
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => handlers.onDuplicate(item)}>
+                <CopyIcon aria-hidden />
+                Duplicar
               </DropdownMenuItem>
               {hasSubtasks ? null : (
                 <DropdownMenuItem onSelect={() => setExpanded(true)}>

@@ -4,11 +4,13 @@ import {
   type Activity,
   type ActivityContent,
   type ContentError,
+  type ContentInput,
   normalizeContent,
   type Series,
 } from "../domain/activity";
+import type { CalendarKind } from "../domain/activity-style";
 import { buildCalendarWeek, type CalendarWeek } from "../domain/calendar-week";
-import { parseItemKey } from "../domain/item-key";
+import { activityKey, parseItemKey } from "../domain/item-key";
 import {
   dateOfNthOccurrence,
   fromRRule,
@@ -39,7 +41,7 @@ export type Repeat = {
 };
 
 export type NewActivityInput = {
-  readonly content: ActivityContent;
+  readonly content: ContentInput;
   readonly date: IsoDate | null;
   readonly subtasks: readonly string[];
   readonly repeat: Repeat | null;
@@ -49,7 +51,7 @@ export type EditScope = "this" | "following";
 export type DeleteScope = "this" | "following" | "all";
 
 export type ItemEdit = {
-  readonly content: ActivityContent;
+  readonly content: ContentInput;
   readonly date?: IsoDate | null;
   readonly recurrence?: Recurrence;
   readonly subtasks?: readonly string[];
@@ -74,6 +76,7 @@ function contentOf(source: ActivityContent): ActivityContent {
   return {
     title: source.title,
     icon: source.icon,
+    color: source.color,
     notes: source.notes,
     importance: source.importance,
     startTime: source.startTime,
@@ -99,6 +102,7 @@ function resolveEnd(
 function buildUseCases(calendar: CalendarRepository) {
   async function loadRange(
     userId: string,
+    kind: CalendarKind,
     dates: readonly IsoDate[],
     today: IsoDate,
   ): Promise<CalendarWeek> {
@@ -109,10 +113,10 @@ function buildUseCases(calendar: CalendarRepository) {
     }
     const range = { from, to };
     const [inRange, overdue, undated, series] = await Promise.all([
-      calendar.listActivities(userId, range),
-      calendar.listOverdue(userId, today),
-      calendar.listUndated(userId),
-      calendar.listSeries(userId, range),
+      calendar.listActivities(userId, kind, range),
+      calendar.listOverdue(userId, kind, today),
+      calendar.listUndated(userId, kind),
+      calendar.listSeries(userId, kind, range),
     ]);
     const unique = new Map<string, Activity>();
     for (const activity of [...inRange, ...overdue, ...undated]) {
@@ -126,12 +130,22 @@ function buildUseCases(calendar: CalendarRepository) {
     });
   }
 
-  function getWeek(userId: string, anyDayOfWeek: IsoDate, today: IsoDate) {
-    return loadRange(userId, weekOf(anyDayOfWeek), today);
+  function getWeek(
+    userId: string,
+    kind: CalendarKind,
+    anyDayOfWeek: IsoDate,
+    today: IsoDate,
+  ) {
+    return loadRange(userId, kind, weekOf(anyDayOfWeek), today);
   }
 
-  function getDates(userId: string, dates: readonly IsoDate[], today: IsoDate) {
-    return loadRange(userId, dates, today);
+  function getDates(
+    userId: string,
+    kind: CalendarKind,
+    dates: readonly IsoDate[],
+    today: IsoDate,
+  ) {
+    return loadRange(userId, kind, dates, today);
   }
 
   async function materialise(
@@ -159,6 +173,7 @@ function buildUseCases(calendar: CalendarRepository) {
     }
     const activityId = await calendar.insertActivity(userId, {
       ...contentOf(series),
+      calendar: series.calendar,
       scheduledDate: ref.date,
       seriesId: series.id,
       occurrenceDate: ref.date,
@@ -191,6 +206,7 @@ function buildUseCases(calendar: CalendarRepository) {
 
   async function createActivity(
     userId: string,
+    kind: CalendarKind,
     input: NewActivityInput,
   ): Promise<Result<void, CalendarError>> {
     const content = normalizeContent(input.content);
@@ -202,6 +218,7 @@ function buildUseCases(calendar: CalendarRepository) {
     if (!input.repeat) {
       await calendar.insertActivity(userId, {
         ...content.value,
+        calendar: kind,
         scheduledDate: input.date,
         seriesId: null,
         occurrenceDate: null,
@@ -224,6 +241,7 @@ function buildUseCases(calendar: CalendarRepository) {
     }
     await calendar.insertSeries(userId, {
       ...content.value,
+      calendar: kind,
       rrule,
       startsOn: input.date,
       endsOn: endsOn.value,
@@ -304,6 +322,7 @@ function buildUseCases(calendar: CalendarRepository) {
     });
     const newSeriesId = await calendar.insertSeries(userId, {
       ...content,
+      calendar: series.calendar,
       rrule,
       startsOn: date,
       endsOn: series.endsOn,
@@ -397,6 +416,92 @@ function buildUseCases(calendar: CalendarRepository) {
     });
     if (toDate && orderedKeys.length > 0) {
       await reorderDay(userId, toDate, orderedKeys);
+    }
+    return ok();
+  }
+
+  type CopySource = {
+    readonly key: string;
+    readonly kind: CalendarKind;
+    readonly content: ActivityContent;
+    readonly date: IsoDate | null;
+    readonly subtaskTitles: readonly string[];
+  };
+
+  async function copySourceOf(
+    userId: string,
+    key: string,
+  ): Promise<CopySource | null> {
+    const ref = parseItemKey(key);
+    if (!ref) {
+      return null;
+    }
+    const activity =
+      ref.kind === "activity"
+        ? await calendar.findActivity(userId, ref.activityId)
+        : await calendar.findOccurrence(userId, ref.seriesId, ref.date);
+    if (activity) {
+      return {
+        key: activityKey(activity.id),
+        kind: activity.calendar,
+        content: contentOf(activity),
+        date: activity.scheduledDate,
+        subtaskTitles: activity.subtasks.map((subtask) => subtask.title),
+      };
+    }
+    if (ref.kind !== "occurrence") {
+      return null;
+    }
+    const series = await calendar.findSeries(userId, ref.seriesId);
+    if (!series || !isOccurrence(series, ref.date)) {
+      return null;
+    }
+    return {
+      key,
+      kind: series.calendar,
+      content: contentOf(series),
+      date: ref.date,
+      subtaskTitles: series.subtaskTitles,
+    };
+  }
+
+  function insertAfter(
+    keys: readonly string[],
+    anchor: string,
+    key: string,
+  ): string[] {
+    const others = keys.filter((one) => one !== key);
+    const at = others.indexOf(anchor);
+    return at === -1
+      ? [...others, key]
+      : [...others.slice(0, at + 1), key, ...others.slice(at + 1)];
+  }
+
+  async function duplicateItem(
+    userId: string,
+    key: string,
+    today: IsoDate,
+  ): Promise<Result<void, CalendarError>> {
+    const source = await copySourceOf(userId, key);
+    if (!source) {
+      return err("not_found");
+    }
+    const copyId = await calendar.insertActivity(userId, {
+      ...source.content,
+      calendar: source.kind,
+      scheduledDate: source.date,
+      seriesId: null,
+      occurrenceDate: null,
+      subtaskTitles: source.subtaskTitles,
+    });
+    if (source.date) {
+      const view = await loadRange(userId, source.kind, [source.date], today);
+      const keys = view.days[0]?.items.map((item) => item.key) ?? [];
+      await reorderDay(
+        userId,
+        source.date,
+        insertAfter(keys, source.key, activityKey(copyId)),
+      );
     }
     return ok();
   }
@@ -500,6 +605,7 @@ function buildUseCases(calendar: CalendarRepository) {
     setCompleted,
     moveItem,
     reorderDay,
+    duplicateItem,
     deleteItem,
     addSubtask,
     setSubtaskCompleted,
@@ -530,6 +636,7 @@ export function createCalendarUseCases(calendar: CalendarRepository) {
     setCompleted: atomic((scoped) => scoped.setCompleted),
     moveItem: atomic((scoped) => scoped.moveItem),
     reorderDay: atomic((scoped) => scoped.reorderDay),
+    duplicateItem: atomic((scoped) => scoped.duplicateItem),
     deleteItem: atomic((scoped) => scoped.deleteItem),
     addSubtask: atomic((scoped) => scoped.addSubtask),
     setSubtaskCompleted: atomic((scoped) => scoped.setSubtaskCompleted),

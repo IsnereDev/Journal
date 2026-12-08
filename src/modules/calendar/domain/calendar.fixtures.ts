@@ -23,8 +23,10 @@ export function anActivity(overrides: ActivityOverrides = {}): Activity {
   const date = overrides.date === undefined ? "2026-12-02" : overrides.date;
   return {
     id: overrides.id ?? ACTIVITY_ID,
+    calendar: "personal",
     title: overrides.title ?? "Arreglarme",
     icon: null,
+    color: null,
     notes: null,
     importance: overrides.importance ?? null,
     startTime: overrides.startTime ?? null,
@@ -56,8 +58,10 @@ type SeriesOverrides = {
 export function aSeries(overrides: SeriesOverrides = {}): Series {
   return {
     id: overrides.id ?? SERIES_ID,
+    calendar: "personal",
     title: overrides.title ?? "Boxeo",
     icon: null,
+    color: null,
     notes: null,
     importance: null,
     startTime: overrides.startTime ?? null,

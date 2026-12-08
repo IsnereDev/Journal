@@ -35,12 +35,14 @@ import { dayNumber, shortWeekday, weekdayName } from "@/shared/ui/date-format";
 import { runAction } from "@/shared/ui/run-action";
 import { cn } from "@/shared/ui/utils";
 import type { DeleteScope } from "../application/use-cases";
+import type { CalendarKind } from "../domain/activity-style";
 import type { CalendarItem, CalendarWeek } from "../domain/calendar-week";
 import {
   addSubtaskAction,
   createActivityAction,
   deleteItemAction,
   deleteSubtaskAction,
+  duplicateItemAction,
   moveItemAction,
   reorderDayAction,
   setCompletedAction,
@@ -150,7 +152,15 @@ function QuickAdd({
   );
 }
 
-export function CalendarBoard({ week }: { week: CalendarWeek }) {
+export function CalendarBoard({
+  kind,
+  week,
+  toolbar,
+}: {
+  kind: CalendarKind;
+  week: CalendarWeek;
+  toolbar: ReactNode;
+}) {
   const [board, change] = useOptimistic(week, applyBoardChange);
   const [, startTransition] = useTransition();
   const [draggingKey, setDraggingKey] = useState<string | null>(null);
@@ -197,6 +207,7 @@ export function CalendarBoard({ week }: { week: CalendarWeek }) {
         () => setCompletedAction(item.key, !item.completed),
       ),
     onEdit: (item) => setEditor({ mode: "edit", item }),
+    onDuplicate: (item) => commit(null, () => duplicateItemAction(item.key)),
     onDelete: (item) => setDeleting(item),
     onToggleSubtask: (item, position, completed) =>
       commit({ kind: "subtask", key: item.key, position, completed }, () =>
@@ -210,10 +221,11 @@ export function CalendarBoard({ week }: { week: CalendarWeek }) {
 
   function quickAdd(title: string, date: string | null) {
     commit(null, () =>
-      createActivityAction({
+      createActivityAction(kind, {
         content: {
           title,
           icon: null,
+          color: null,
           notes: null,
           importance: null,
           startTime: null,
@@ -293,8 +305,12 @@ export function CalendarBoard({ week }: { week: CalendarWeek }) {
       onDragEnd={onDragEnd}
       onDragCancel={() => setDraggingKey(null)}
     >
-      <div className="mb-4 flex justify-end">
-        <Button onClick={() => setEditor({ mode: "create", date: null })}>
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        {toolbar}
+        <Button
+          className="ml-auto"
+          onClick={() => setEditor({ mode: "create", date: null })}
+        >
           <PlusIcon aria-hidden />
           Nueva actividad
         </Button>
@@ -418,7 +434,11 @@ export function CalendarBoard({ week }: { week: CalendarWeek }) {
         ) : null}
       </DragOverlay>
 
-      <ActivityDialog target={editor} onClose={() => setEditor(null)} />
+      <ActivityDialog
+        kind={kind}
+        target={editor}
+        onClose={() => setEditor(null)}
+      />
       <DeleteDialog
         item={deleting}
         onCancel={() => setDeleting(null)}

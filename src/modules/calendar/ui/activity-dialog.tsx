@@ -27,6 +27,11 @@ import { runAction } from "@/shared/ui/run-action";
 import { cn } from "@/shared/ui/utils";
 import type { Repeat, SeriesEnd } from "../application/use-cases";
 import type { Importance } from "../domain/activity";
+import type {
+  ActivityColor,
+  ActivityIcon,
+  CalendarKind,
+} from "../domain/activity-style";
 import type { CalendarItem } from "../domain/calendar-week";
 import type { Recurrence } from "../domain/recurrence";
 import {
@@ -34,6 +39,7 @@ import {
   getItemDetailsAction,
   updateItemAction,
 } from "./actions";
+import { StylePicker } from "./style-picker";
 
 export type EditorTarget =
   | { readonly mode: "create"; readonly date: string | null }
@@ -52,7 +58,8 @@ type SeriesDetails = "loading" | "ready" | "unavailable";
 
 type FormState = {
   title: string;
-  icon: string;
+  icon: ActivityIcon | null;
+  color: ActivityColor | null;
   date: string;
   startTime: string;
   endTime: string;
@@ -107,7 +114,8 @@ function initialState(target: EditorTarget): FormState {
   const date = (target.mode === "edit" ? target.item.date : target.date) ?? "";
   return {
     title: item?.title ?? "",
-    icon: item?.icon ?? "",
+    icon: item?.icon ?? null,
+    color: item?.color ?? null,
     date,
     startTime: item?.startTime ?? "",
     endTime: item?.endTime ?? "",
@@ -180,9 +188,11 @@ function monthDayLabel(day: number): string {
 }
 
 export function ActivityDialog({
+  kind,
   target,
   onClose,
 }: {
+  kind: CalendarKind;
   target: EditorTarget | null;
   onClose: () => void;
 }) {
@@ -192,6 +202,7 @@ export function ActivityDialog({
         {target ? (
           <ActivityForm
             key={target.mode === "edit" ? target.item.key : "new"}
+            kind={kind}
             target={target}
             onClose={onClose}
           />
@@ -202,9 +213,11 @@ export function ActivityDialog({
 }
 
 function ActivityForm({
+  kind,
   target,
   onClose,
 }: {
+  kind: CalendarKind;
   target: EditorTarget;
   onClose: () => void;
 }) {
@@ -296,7 +309,8 @@ function ActivityForm({
     event.preventDefault();
     const content = {
       title: state.title,
-      icon: state.icon.trim() || null,
+      icon: state.icon,
+      color: state.color,
       notes: state.notes.trim() || null,
       importance: state.importance === "none" ? null : state.importance,
       startTime: state.startTime || null,
@@ -314,7 +328,7 @@ function ActivityForm({
         const repeat: Repeat | null = recurrence
           ? { recurrence, end: buildEnd(state) }
           : null;
-        return createActivityAction({
+        return createActivityAction(kind, {
           content,
           date,
           subtasks: pendingSubtasks,
@@ -384,13 +398,13 @@ function ActivityForm({
         <div className="grid grid-cols-[4.5rem_1fr] gap-3">
           <div className="grid gap-2">
             <Label htmlFor="activity-icon">Ícono</Label>
-            <Input
+            <StylePicker
               id="activity-icon"
-              value={state.icon}
-              onChange={(event) => set("icon", event.target.value)}
-              maxLength={8}
-              placeholder="🥊"
-              className="text-center"
+              icon={state.icon}
+              color={state.color}
+              onChange={(style) =>
+                setState((current) => ({ ...current, ...style }))
+              }
             />
           </div>
           <div className="grid gap-2">

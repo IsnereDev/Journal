@@ -6,13 +6,15 @@ import {
   type Series,
   type Subtask,
 } from "./activity";
+import type { ActivityColor, ActivityIcon } from "./activity-style";
 import { activityKey, occurrenceKey } from "./item-key";
 import { occurrenceDates } from "./recurrence";
 
 export type CalendarItem = {
   readonly key: string;
   readonly title: string;
-  readonly icon: string | null;
+  readonly icon: ActivityIcon | null;
+  readonly color: ActivityColor | null;
   readonly notes: string | null;
   readonly importance: Importance | null;
   readonly date: IsoDate | null;
@@ -43,6 +45,7 @@ function itemFromActivity(activity: Activity): CalendarItem {
     key: activityKey(activity.id),
     title: activity.title,
     icon: activity.icon,
+    color: activity.color,
     notes: activity.notes,
     importance: activity.importance,
     date: activity.scheduledDate,
@@ -62,6 +65,7 @@ function itemFromOccurrence(series: Series, date: IsoDate): CalendarItem {
     key: occurrenceKey(series.id, date),
     title: series.title,
     icon: series.icon,
+    color: series.color,
     notes: series.notes,
     importance: series.importance,
     date,
