@@ -1,7 +1,5 @@
 import { ImageResponse } from "next/og";
-
-const BRAND_GRADIENT = "linear-gradient(140deg, #fbbf77, #f97362)";
-const PAPER = "#ffffff";
+import { APP_ICON_DATA_URI } from "./app-icon-art";
 
 export function appIconResponse(size: number, rounded: boolean): ImageResponse {
   return new ImageResponse(
@@ -10,16 +8,12 @@ export function appIconResponse(size: number, rounded: boolean): ImageResponse {
         width: "100%",
         height: "100%",
         display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        backgroundImage: BRAND_GRADIENT,
-        color: PAPER,
-        fontSize: size * 0.62,
-        fontWeight: 700,
-        borderRadius: rounded ? size * 0.22 : 0,
+        overflow: "hidden",
+        borderRadius: rounded ? size * 0.225 : 0,
       }}
     >
-      J
+      {/* biome-ignore lint/performance/noImgElement: ImageResponse only renders plain img elements */}
+      <img src={APP_ICON_DATA_URI} width={size} height={size} alt="" />
     </div>,
     { width: size, height: size },
   );

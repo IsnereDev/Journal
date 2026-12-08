@@ -5,13 +5,13 @@ import {
   LanguagesIcon,
   ListChecksIcon,
   type LucideIcon,
-  NotebookPenIcon,
   SettingsIcon,
   SunIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
+import { APP_ICON_DATA_URI } from "./app-icon-art";
 import { cn } from "./utils";
 
 type Destination = {
@@ -35,13 +35,10 @@ function isCurrent(pathname: string, href: string): boolean {
 export function BrandMark({ className }: { className?: string }) {
   return (
     <span
-      className={cn(
-        "flex items-center justify-center bg-linear-to-br from-brand-start to-brand-end text-white",
-        className,
-      )}
-    >
-      <NotebookPenIcon className="size-[45%]" aria-hidden />
-    </span>
+      aria-hidden
+      className={cn("block bg-cover", className)}
+      style={{ backgroundImage: `url("${APP_ICON_DATA_URI}")` }}
+    />
   );
 }
 
