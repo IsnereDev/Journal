@@ -76,10 +76,48 @@ describe("courses", () => {
     expect(result).toEqual({ ok: false, error: "invalid_name" });
   });
 
+  it("allow only one active course at a time", async () => {
+    const result = await languages.createCourse(userId, {
+      name: "Francés",
+      language: "fr",
+    });
+
+    expect(result).toEqual({ ok: false, error: "active_course_exists" });
+  });
+
+  it("start a new course once the previous one is archived", async () => {
+    await languages.archiveCourse(userId, courseId, wednesday);
+
+    const result = await languages.createCourse(userId, {
+      name: "Francés",
+      language: "fr",
+    });
+
+    expect(result.ok).toBe(true);
+  });
+
+  it("are not reactivated while another course is active", async () => {
+    await languages.archiveCourse(userId, courseId, wednesday);
+    await unwrap(
+      languages.createCourse(userId, { name: "Francés", language: "fr" }),
+    );
+
+    const result = await languages.reactivateCourse(
+      userId,
+      courseId,
+      wednesday,
+    );
+
+    expect(result).toEqual({ ok: false, error: "active_course_exists" });
+  });
+
   it("keep each language separate", async () => {
+    await languages.archiveCourse(userId, courseId, wednesday);
     const french = await unwrap(
       languages.createCourse(userId, { name: "Francés", language: "fr" }),
     );
+    await languages.archiveCourse(userId, french, wednesday);
+    await languages.reactivateCourse(userId, courseId, wednesday);
     const lessonId = await addLesson("Week 1");
     await languages.completeLesson(userId, lessonId, wednesday);
 
