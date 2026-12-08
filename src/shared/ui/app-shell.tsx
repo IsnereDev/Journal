@@ -6,6 +6,7 @@ import {
   ListChecksIcon,
   type LucideIcon,
   SettingsIcon,
+  StickyNoteIcon,
   SunIcon,
 } from "lucide-react";
 import Link from "next/link";
@@ -24,12 +25,44 @@ const DESTINATIONS: readonly Destination[] = [
   { href: "/hoy", label: "Hoy", icon: SunIcon },
   { href: "/habitos", label: "Hábitos", icon: ListChecksIcon },
   { href: "/calendario", label: "Calendario", icon: CalendarDaysIcon },
+  { href: "/notas", label: "Notas", icon: StickyNoteIcon },
   { href: "/idiomas", label: "Idiomas", icon: LanguagesIcon },
-  { href: "/ajustes", label: "Ajustes", icon: SettingsIcon },
 ];
+
+const SETTINGS: Destination = {
+  href: "/ajustes",
+  label: "Ajustes",
+  icon: SettingsIcon,
+};
 
 function isCurrent(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+function SidebarLink({
+  destination: { href, label, icon: Icon },
+  pathname,
+}: {
+  destination: Destination;
+  pathname: string;
+}) {
+  const current = isCurrent(pathname, href);
+  return (
+    <Link
+      href={href}
+      aria-current={current ? "page" : undefined}
+      title={label}
+      className={cn(
+        "flex min-h-11 items-center justify-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors 2xl:justify-start",
+        current
+          ? "bg-accent font-semibold text-accent-foreground"
+          : "text-muted-foreground hover:bg-secondary hover:text-foreground",
+      )}
+    >
+      <Icon className="size-5 2xl:size-4.5" aria-hidden />
+      <span className="sr-only 2xl:not-sr-only">{label}</span>
+    </Link>
+  );
 }
 
 export function BrandMark({ className }: { className?: string }) {
@@ -58,26 +91,16 @@ export function AppShell({ children }: { children: ReactNode }) {
           </span>
         </Link>
         <nav aria-label="Principal" className="grid gap-1">
-          {DESTINATIONS.map(({ href, label, icon: Icon }) => {
-            const current = isCurrent(pathname, href);
-            return (
-              <Link
-                key={href}
-                href={href}
-                aria-current={current ? "page" : undefined}
-                title={label}
-                className={cn(
-                  "flex min-h-11 items-center justify-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors 2xl:justify-start",
-                  current
-                    ? "bg-accent font-semibold text-accent-foreground"
-                    : "text-muted-foreground hover:bg-secondary hover:text-foreground",
-                )}
-              >
-                <Icon className="size-5 2xl:size-4.5" aria-hidden />
-                <span className="sr-only 2xl:not-sr-only">{label}</span>
-              </Link>
-            );
-          })}
+          {DESTINATIONS.map((destination) => (
+            <SidebarLink
+              key={destination.href}
+              destination={destination}
+              pathname={pathname}
+            />
+          ))}
+        </nav>
+        <nav aria-label="Cuenta" className="mt-auto grid">
+          <SidebarLink destination={SETTINGS} pathname={pathname} />
         </nav>
       </aside>
 

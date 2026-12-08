@@ -3,6 +3,7 @@ import {
   ArrowRightIcon,
   BookOpenIcon,
   FlameIcon,
+  SettingsIcon,
 } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -109,7 +110,18 @@ export default async function TodayPage() {
 
   return (
     <>
-      <PageHeader title={`Hola, ${user.name}`} subtitle={longDate(today)} />
+      <div className="relative">
+        <Link
+          href="/ajustes"
+          aria-label="Ajustes"
+          className="absolute top-0 right-0 flex size-11 items-center justify-center rounded-full glass text-muted-foreground outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 md:hidden"
+        >
+          <SettingsIcon className="size-5" aria-hidden />
+        </Link>
+        <div className="pr-14 md:pr-0">
+          <PageHeader title={`Hola, ${user.name}`} subtitle={longDate(today)} />
+        </div>
+      </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Panel
