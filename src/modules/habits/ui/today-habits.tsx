@@ -54,7 +54,7 @@ export function TodayHabits({
         </p>
         <ProgressRing percent={percent} />
       </div>
-      <ul className="grid gap-1 sm:grid-cols-2">
+      <ul className="grid gap-1 sm:grid-cols-2 xl:grid-cols-4">
         {optimistic.map((habit) => (
           <li key={habit.id} className="flex min-w-0 items-center gap-1">
             <HabitCheck

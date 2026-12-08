@@ -17,6 +17,7 @@ import { languages } from "@/modules/languages";
 import { Button } from "@/shared/ui/components/button";
 import { longDate } from "@/shared/ui/date-format";
 import { PageHeader } from "@/shared/ui/page-header";
+import { cn } from "@/shared/ui/utils";
 
 export const metadata: Metadata = { title: "Hoy" };
 
@@ -24,15 +25,17 @@ function Panel({
   title,
   href,
   linkLabel,
+  className,
   children,
 }: {
   title: string;
   href: string;
   linkLabel: string;
+  className?: string;
   children: ReactNode;
 }) {
   return (
-    <section className="rounded-3xl glass p-5">
+    <section className={cn("rounded-3xl glass p-5", className)}>
       <div className="mb-3 flex items-center justify-between gap-2">
         <h2 className="text-xl font-semibold">{title}</h2>
         <Link
@@ -108,8 +111,13 @@ export default async function TodayPage() {
     <>
       <PageHeader title={`Hola, ${user.name}`} subtitle={longDate(today)} />
 
-      <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-3">
-        <Panel title="Hábitos" href="/habitos" linkLabel="Ver semana">
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Panel
+          title="Hábitos"
+          href="/habitos"
+          linkLabel="Ver semana"
+          className="lg:col-span-2"
+        >
           {todayHabits.length > 0 ? (
             <TodayHabits habits={todayHabits} date={today} />
           ) : (
@@ -132,7 +140,7 @@ export default async function TodayPage() {
         />
 
         {study ? (
-          <section className="flex flex-wrap items-center justify-between gap-4 rounded-3xl glass p-5 lg:col-span-2 xl:col-span-3">
+          <section className="flex flex-wrap items-center justify-between gap-4 rounded-3xl glass p-5 lg:col-span-2">
             <div className="flex items-center gap-4">
               <span className="flex size-12 items-center justify-center rounded-2xl bg-streak/12">
                 <FlameIcon className="size-6 text-streak" aria-hidden />
