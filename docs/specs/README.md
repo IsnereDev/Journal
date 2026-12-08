@@ -12,6 +12,7 @@ Cada carpeta describe una funcionalidad con criterios de aceptación en formato 
 | [006](006-apariencia/spec.md) | Apariencia de día y de noche | Implementada |
 | [007](007-calendario-laboral-y-mejoras/spec.md) | Calendario laboral, íconos con color y duplicar | Implementada |
 | [008](008-notas-e-idioma-unico/spec.md) | Notas con imágenes, un solo idioma activo y Ajustes fuera de la barra | Implementada |
+| [009](009-boton-de-escritorio/spec.md) | Botón flotante para abrir Journal en Windows | Implementada |
 
 **Nota sobre el orden.** Estas cinco especificaciones se escribieron la misma noche que el código, a partir de la especificación funcional ya aprobada. Las reglas de negocio sí se hicieron con TDD (primero la prueba). De aquí en adelante, cada funcionalidad nueva empieza por su `spec.md`, se revisa, y solo después se implementa.
 
@@ -22,3 +23,4 @@ Cada carpeta describe una funcionalidad con criterios de aceptación en formato 
 | **U** | `src/**/*.test.ts` | Reglas del dominio, sin base de datos |
 | **I** | `src/**/*.int.test.ts` | Casos de uso contra PostgreSQL real |
 | **E** | `tests/e2e/*.spec.ts` | La aplicación completa en Chromium y en iPhone (WebKit) |
+| **D** | `desktop/JournalButton.Core.Tests` | La lógica del botón de escritorio para Windows |
