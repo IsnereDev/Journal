@@ -195,6 +195,7 @@ Este módulo es **temporal y reemplazable**: puede durar uno o dos años y luego
 - **Es independiente.** Los módulos Hábitos y Calendario funcionan igual con o sin él.
 - **Desactivarlo** lo esconde de la aplicación, pero **conserva toda su historia** (rachas, clases completadas). Se puede reactivar.
 - **Cada idioma es un "curso" separado**, con sus propias clases y su propia racha. Agregar francés no toca los datos de inglés.
+- **Un solo curso activo a la vez.** Para empezar otro idioma se archiva el actual. Los cursos archivados se ven solo cuando no hay uno activo.
 
 ### 5.3 Qué hay dentro
 
@@ -228,9 +229,10 @@ Un hábito puede quedar **vinculado** a un curso de idioma (ej.: "8am English 30
 
 Para no tener que entrar a cada módulo, una pantalla de resumen del día:
 
-- Los hábitos de hoy, para marcarlos directo.
-- Las actividades de hoy, en orden.
+- Los hábitos de hoy, para marcarlos directo, a todo el ancho.
+- Debajo, las actividades de hoy del calendario personal y del laboral, lado a lado.
 - El botón "Estudiar hoy" y la racha.
+- En el iPhone, un botón con un engranaje abre Ajustes, que no está en la barra de abajo.
 
 ---
 
@@ -277,3 +279,16 @@ Resumen de las reglas que atraviesan todos los módulos:
 - **Serie:** la regla de repetición de una actividad recurrente.
 - **Racha:** número de días seguidos cumpliendo algo.
 - **Archivar:** retirar del uso diario conservando la historia.
+
+---
+
+## 11. Notas
+
+Un lugar para guardar cualquier cosa, en tarjetas como las del calendario pero sin fecha.
+
+- Una nota tiene **título, texto e imágenes** (hasta 10). Ninguno es obligatorio por separado, pero la nota no puede quedar vacía.
+- Las tarjetas se ordenan por la última edición: la más reciente arriba.
+- Al tocar una tarjeta se abre para editarla, quitarle imágenes o eliminarla.
+- Las imágenes se achican en el teléfono antes de subirlas y pierden los datos de ubicación de la foto.
+- Las imágenes son privadas: solo se ven con la sesión abierta.
+- Más adelante se podrán sumar color, listas para marcar, fijar notas y un buscador.

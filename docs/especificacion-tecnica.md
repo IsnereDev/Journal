@@ -357,7 +357,22 @@ Ventajas: nada que "generar" cada semana, ninguna tarea programada que pueda fal
 - **Después:** generación automática semanal, anotada en *nice to have*. Un proyecto de claude.ai no se puede invocar desde otra aplicación; automatizarlo exige la API de Claude, que se cobra aparte de la suscripción.
 - El módulo define un puerto `LessonSource`. La carga manual es su primera implementación; la automática será otra, sin cambiar el resto del módulo.
 
-### 6.6 Índices
+### 6.6 Notas
+
+| Tabla | Columnas principales | Notas |
+|---|---|---|
+| `note` | `id`, `user_id`, `title`, `body`, `updated_at` | El texto vive en la base y entra en el respaldo diario. |
+| `note_image` | `id`, `note_id`, `position`, `storage_key`, `content_type`, `byte_size`, `width`, `height` | Solo los datos de la imagen. El archivo vive en R2. |
+
+**Dónde viven las imágenes.** El plan gratuito de Neon (0,5 GB) se llenaría con fotos, así que los archivos van a un almacén privado de Cloudflare R2 (`journal-notas`), separado del de respaldos y con su propia llave, que solo puede leer y escribir en él. El módulo define el puerto `ImageStore`; en producción lo implementa R2 (firmado con `aws4fetch`) y en desarrollo y pruebas, una carpeta local (`.local/notas`). En Vercel sin las variables de R2, subir una imagen falla con un error claro en lugar de perderse.
+
+**Cómo se suben y se sirven.**
+
+- El navegador reduce la imagen (lado mayor de 1.600 px, WebP o, si el navegador no lo admite, JPEG) y la envía a `POST /api/notas/imagenes`. La ruta exige sesión con segundo factor y que el origen sea el de la aplicación, y rechaza más de 4 MB.
+- El servidor reconoce el tipo por los primeros bytes del archivo, no por lo que declara el navegador.
+- `GET /api/notas/imagenes/[id]` comprueba que la imagen sea de quien la pide y la sirve con `nosniff`, `Content-Security-Policy: default-src 'none'; sandbox` y caché privada de un día.
+
+### 6.7 Índices
 
 | Consulta frecuente | Índice |
 |---|---|
@@ -367,7 +382,7 @@ Ventajas: nada que "generar" cada semana, ninguna tarea programada que pueda fal
 | Series vigentes | `activity_series (user_id, starts_on)` |
 | Racha | `language_study_session (course_id, study_date)` |
 
-### 6.7 Migraciones
+### 6.8 Migraciones
 
 - Cada cambio de esquema es un archivo SQL generado por drizzle-kit, revisado y versionado en git.
 - En producción se aplica con `scripts/migrate.ts`, con el usuario `journal_app` y la conexión directa de Neon (sin `-pooler` en el servidor). Nunca `drizzle-kit push`.
@@ -542,7 +557,8 @@ Cloudflare R2 (almacén privado): solo guarda archivos cifrados
 2. Cada día, ese flujo ejecuta `pg_dump` en una máquina temporal de GitHub, que se destruye al terminar.
 3. Antes de salir de esa máquina, el archivo se cifra con `age` (herramienta de cifrado de archivos) usando una clave pública. La clave privada, la única que puede abrirlo, **no está en GitHub ni en Cloudflare**: la guarda el dueño en su gestor de contraseñas.
 4. El archivo cifrado se sube a un almacén privado de Cloudflare R2. Aunque alguien entrara a ese almacén, solo encontraría archivos ilegibles.
-5. Retención: 30 diarios y 12 mensuales. Con respaldos de pocos MB, el uso queda muy por debajo de 1 GB de los 10 GB gratuitos.
+5. Retención: 30 diarios y 12 mensuales.
+   **Pendiente:** las imágenes de las notas viven en el almacén `journal-notas` de R2 y todavía no entran en este respaldo. R2 las guarda con redundancia, pero un borrado por error no se puede deshacer hasta que se sumen al flujo de `journal-ops`. Con respaldos de pocos MB, el uso queda muy por debajo de 1 GB de los 10 GB gratuitos.
 6. **Prueba de restauración mensual:** restaura el último respaldo en un Postgres temporal y verifica que las tablas tengan datos. Un respaldo que nunca se ha restaurado no es un respaldo. Para esta prueba la clave privada se carga como secreto del repositorio privado; si se prefiere no subirla nunca, la prueba se hace a mano en la máquina del dueño.
 7. Si un respaldo falla, GitHub avisa por correo.
 
@@ -714,7 +730,7 @@ Cada fase termina con todo en verde y utilizable.
 | Vercel Hobby | Solo uso personal no comercial | Cumple |
 | GitHub Actions (repositorio público) | Ilimitado | Cumple |
 | GitHub Actions (repositorio privado `journal-ops`) | 2.000 minutos al mes | Cerca de 30 minutos al mes |
-| Cloudflare R2 | 10 GB; puede pedir registrar una tarjeta aunque no cobre | Menos de 1 GB con la retención definida |
+| Cloudflare R2 | 10 GB en total; puede pedir registrar una tarjeta aunque no cobre | Respaldos: menos de 1 GB. Imágenes de notas: unos 300 KB por imagen reducida, unas 25.000 imágenes caben en lo que queda |
 
 Si la aplicación llegara a tener más usuarios o uso comercial, Vercel Hobby deja de aplicar: habría que pasar a un plan pago o cambiar de proveedor. La arquitectura no depende de Vercel: es una aplicación Next.js estándar.
 
