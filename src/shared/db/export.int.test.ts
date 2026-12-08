@@ -6,6 +6,7 @@ import { createDrizzleHabitRepository } from "@/modules/habits/infrastructure/dr
 import { createLanguageUseCases } from "@/modules/languages/application/use-cases";
 import { createDrizzleLanguageRepository } from "@/modules/languages/infrastructure/drizzle-language-repository";
 import { createLinkedHabits } from "@/modules/languages/infrastructure/habit-link-adapter";
+import { createDrizzleNoteRepository } from "@/modules/notes/infrastructure/drizzle-note-repository";
 import { isoDate } from "@/shared/domain/local-date";
 import {
   connectTestDatabase,
@@ -20,6 +21,7 @@ const languages = createLanguageUseCases(
   createDrizzleLanguageRepository(db),
   createLinkedHabits(habits),
 );
+const noteRepository = createDrizzleNoteRepository(db);
 const today = isoDate("2026-12-02");
 
 async function fillAccount(userId: string) {
@@ -77,6 +79,20 @@ async function fillAccount(userId: string) {
     throw new Error(lesson.error);
   }
   await languages.completeLesson(userId, lesson.value, today);
+
+  const noteId = await noteRepository.insertNote(userId, {
+    title: "Ideas",
+    body: "Viaje",
+  });
+  await noteRepository.insertImage({
+    id: crypto.randomUUID(),
+    noteId,
+    storageKey: `notas/${userId}/${crypto.randomUUID()}`,
+    contentType: "image/webp",
+    byteSize: 1200,
+    width: 800,
+    height: 600,
+  });
 }
 
 describe("exportUserData", () => {
@@ -86,7 +102,7 @@ describe("exportUserData", () => {
 
     const data = await exportUserData(db, userId);
 
-    expect(data.formatVersion).toBe(1);
+    expect(data.formatVersion).toBe(2);
     expect(data.habits.habits.map((row) => row.name)).toEqual(["Vitamina"]);
     expect(data.habits.habitActivePeriods).toHaveLength(1);
     expect(data.habits.habitSchedules[0]?.weekdays).toEqual([1, 2, 3]);
@@ -105,6 +121,11 @@ describe("exportUserData", () => {
     expect(data.languages.lessons[0]?.contentHtml).toBe("<p>Hello</p>");
     expect(data.languages.studySessions).toHaveLength(1);
     expect(data.languages.courseHabitLinks).toHaveLength(1);
+    expect(data.notes.notes.map((row) => row.title)).toEqual(["Ideas"]);
+    expect(data.notes.images).toMatchObject([
+      { contentType: "image/webp", width: 800, height: 600 },
+    ]);
+    expect(data.notes.images[0]).not.toHaveProperty("storageKey");
   });
 
   it("never includes another user's data", async () => {
@@ -120,6 +141,8 @@ describe("exportUserData", () => {
     expect(data.calendar.activities).toEqual([]);
     expect(data.languages.courses).toEqual([]);
     expect(data.languages.lessons).toEqual([]);
+    expect(data.notes.notes).toEqual([]);
+    expect(data.notes.images).toEqual([]);
   });
 
   it("can be serialised to JSON", async () => {
