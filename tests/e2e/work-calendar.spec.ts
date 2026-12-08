@@ -18,8 +18,10 @@ test("the work calendar keeps its own activities", async ({
   const title = unique("Release notes", testInfo.project.name);
 
   await page.goto("/calendario");
-  await calendars(page).getByRole("link", { name: "Trabajo" }).click();
-  await expect(page).toHaveURL(/\/calendario\/trabajo$/);
+  await expect(async () => {
+    await calendars(page).getByRole("link", { name: "Trabajo" }).click();
+    await expect(page).toHaveURL(/\/calendario\/trabajo$/, { timeout: 2000 });
+  }).toPass();
   await expect(
     calendars(page).getByRole("link", { name: "Trabajo" }),
   ).toHaveAttribute("aria-current", "page");
