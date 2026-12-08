@@ -184,7 +184,10 @@ export function CoursePanel({
         </div>
       </section>
 
-      <section aria-labelledby="lessons-title" className="grid gap-3">
+      <section
+        aria-labelledby="lessons-title"
+        className="grid gap-3 rounded-3xl glass p-5"
+      >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 id="lessons-title" className="text-xl font-semibold">
             Clases
@@ -216,7 +219,7 @@ export function CoursePanel({
         </div>
 
         {lessons.length === 0 ? (
-          <p className="rounded-2xl border border-dashed p-6 text-center text-sm text-muted-foreground">
+          <p className="rounded-2xl border border-dashed bg-card p-6 text-center text-sm text-muted-foreground">
             Pídele a tu proyecto de Claude el HTML de la semana y cárgalo aquí.
           </p>
         ) : (
@@ -290,7 +293,7 @@ export function CoursePanel({
 
       <section
         aria-labelledby="course-settings-title"
-        className="grid gap-4 rounded-2xl border p-4"
+        className="grid gap-4 rounded-3xl glass p-5"
       >
         <h2
           id="course-settings-title"

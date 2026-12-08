@@ -13,26 +13,30 @@ import {
   languageCourseHabitLink,
   languageLesson,
   languageStudySession,
+  note,
+  noteImage,
 } from "./schema";
 
-const EXPORT_FORMAT_VERSION = 1;
+const EXPORT_FORMAT_VERSION = 2;
 
 function idsOf(rows: ReadonlyArray<{ id: string }>): string[] {
   return rows.map((row) => row.id);
 }
 
 export async function exportUserData(db: Database, userId: string) {
-  const [habits, series, activities, courses] = await Promise.all([
+  const [habits, series, activities, courses, notes] = await Promise.all([
     db.select().from(habit).where(eq(habit.userId, userId)),
     db.select().from(activitySeries).where(eq(activitySeries.userId, userId)),
     db.select().from(activity).where(eq(activity.userId, userId)),
     db.select().from(languageCourse).where(eq(languageCourse.userId, userId)),
+    db.select().from(note).where(eq(note.userId, userId)),
   ]);
 
   const habitIds = idsOf(habits);
   const seriesIds = idsOf(series);
   const activityIds = idsOf(activities);
   const courseIds = idsOf(courses);
+  const noteIds = idsOf(notes);
 
   const [
     habitActivePeriods,
@@ -43,6 +47,7 @@ export async function exportUserData(db: Database, userId: string) {
     lessons,
     studySessions,
     courseHabitLinks,
+    noteImages,
   ] = await Promise.all([
     habitIds.length
       ? db
@@ -92,6 +97,21 @@ export async function exportUserData(db: Database, userId: string) {
           .from(languageCourseHabitLink)
           .where(inArray(languageCourseHabitLink.courseId, courseIds))
       : [],
+    noteIds.length
+      ? db
+          .select({
+            id: noteImage.id,
+            noteId: noteImage.noteId,
+            position: noteImage.position,
+            contentType: noteImage.contentType,
+            byteSize: noteImage.byteSize,
+            width: noteImage.width,
+            height: noteImage.height,
+            createdAt: noteImage.createdAt,
+          })
+          .from(noteImage)
+          .where(inArray(noteImage.noteId, noteIds))
+      : [],
   ]);
 
   return {
@@ -100,6 +120,7 @@ export async function exportUserData(db: Database, userId: string) {
     habits: { habits, habitActivePeriods, habitSchedules, habitEntries },
     calendar: { series, seriesSubtasks, activities, activitySubtasks },
     languages: { courses, lessons, studySessions, courseHabitLinks },
+    notes: { notes, images: noteImages },
   };
 }
 

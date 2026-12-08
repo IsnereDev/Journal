@@ -19,6 +19,7 @@ export type LanguageError =
   | "invalid_name"
   | "habit_not_found"
   | "course_archived"
+  | "active_course_exists"
   | "duplicate_lesson"
   | LessonError;
 
@@ -55,6 +56,14 @@ export function createLanguageUseCases(
     return languages.listCourses(userId);
   }
 
+  async function hasActiveCourse(
+    userId: string,
+    except?: string,
+  ): Promise<boolean> {
+    const courses = await languages.listCourses(userId);
+    return courses.some((course) => !course.archived && course.id !== except);
+  }
+
   async function createCourse(
     userId: string,
     input: { name: string; language: string },
@@ -63,6 +72,9 @@ export function createLanguageUseCases(
     const language = input.language.trim().toLowerCase();
     if (name.length === 0 || name.length > NAME_MAX_LENGTH || !language) {
       return err("invalid_name");
+    }
+    if (await hasActiveCourse(userId)) {
+      return err("active_course_exists");
     }
     return ok(await languages.insertCourse(userId, { name, language }));
   }
@@ -196,6 +208,9 @@ export function createLanguageUseCases(
     const course = await languages.findCourse(userId, courseId);
     if (!course) {
       return err("not_found");
+    }
+    if (await hasActiveCourse(userId, courseId)) {
+      return err("active_course_exists");
     }
     await languages.setCourseArchived(userId, courseId, false);
     if (course.linkedHabitId) {

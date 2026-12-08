@@ -38,8 +38,9 @@ test("all the data can be exported", async ({ page }) => {
 
   expect(response.status()).toBe(200);
   expect(response.headers()["content-disposition"]).toContain("attachment");
-  expect(data.formatVersion).toBe(1);
+  expect(data.formatVersion).toBe(2);
   expect(Array.isArray(data.habits.habits)).toBe(true);
+  expect(Array.isArray(data.notes.notes)).toBe(true);
 });
 
 test("pages are served with strict security headers", async ({ page }) => {

@@ -18,6 +18,8 @@ const MESSAGES: Record<LanguageError, string> = {
   invalid_name: "Escribe el nombre del curso y su idioma.",
   habit_not_found: "Ese hábito ya no existe.",
   course_archived: "El curso está archivado. Reactívalo para estudiar.",
+  active_course_exists:
+    "Ya tienes un curso activo. Archívalo antes de empezar otro.",
   duplicate_lesson: "Esa clase ya estaba cargada.",
   invalid_title: "Escribe un título de hasta 120 caracteres.",
   empty_content: "El archivo está vacío.",

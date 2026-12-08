@@ -11,6 +11,7 @@ Cada carpeta describe una funcionalidad con criterios de aceptación en formato 
 | [005](005-hoy-y-datos/spec.md) | Pantalla Hoy, exportación e instalación | Implementada, exportación solo JSON |
 | [006](006-apariencia/spec.md) | Apariencia de día y de noche | Implementada |
 | [007](007-calendario-laboral-y-mejoras/spec.md) | Calendario laboral, íconos con color y duplicar | Implementada |
+| [008](008-notas-e-idioma-unico/spec.md) | Notas con imágenes, un solo idioma activo y Ajustes fuera de la barra | Implementada |
 
 **Nota sobre el orden.** Estas cinco especificaciones se escribieron la misma noche que el código, a partir de la especificación funcional ya aprobada. Las reglas de negocio sí se hicieron con TDD (primero la prueba). De aquí en adelante, cada funcionalidad nueva empieza por su `spec.md`, se revisa, y solo después se implementa.
 

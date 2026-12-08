@@ -1,14 +1,58 @@
+import { ArchiveIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { habits } from "@/modules/habits";
 import { getToday, requireSecuredUser } from "@/modules/identity";
-import { languages } from "@/modules/languages";
+import { type Course, languages } from "@/modules/languages";
 import { CoursePanel } from "@/modules/languages/ui/course-panel";
 import { NewCourseForm } from "@/modules/languages/ui/new-course-form";
 import { PageHeader } from "@/shared/ui/page-header";
 import { cn } from "@/shared/ui/utils";
 
 export const metadata: Metadata = { title: "Idiomas" };
+
+function NewCourse({ archived }: { archived: readonly Course[] }) {
+  const firstCourse = archived.length === 0;
+  return (
+    <div className="grid max-w-2xl gap-6">
+      <section className="rounded-3xl glass p-6">
+        <h2 className="mb-4 text-xl font-semibold">
+          {firstCourse ? "Crea tu primer curso" : "Empieza un curso"}
+        </h2>
+        <NewCourseForm suggestion={firstCourse ? "Inglés" : undefined} />
+      </section>
+      {firstCourse ? null : (
+        <section
+          aria-labelledby="archived-courses-title"
+          className="rounded-3xl glass p-5"
+        >
+          <h2
+            id="archived-courses-title"
+            className="mb-3 font-sans text-sm font-semibold tracking-normal"
+          >
+            Cursos archivados
+          </h2>
+          <ul className="grid gap-2">
+            {archived.map((course) => (
+              <li key={course.id}>
+                <Link
+                  href={`/idiomas?curso=${course.id}`}
+                  className="flex items-center gap-3 rounded-xl border bg-card p-3 text-sm font-medium outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                >
+                  <ArchiveIcon
+                    className="size-4 text-muted-foreground"
+                    aria-hidden
+                  />
+                  {course.name}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
+  );
+}
 
 export default async function LanguagesPage({
   searchParams,
@@ -20,19 +64,15 @@ export default async function LanguagesPage({
   const { curso } = await searchParams;
 
   const courses = await languages.listCourses(user.id);
+  const active = courses.filter((course) => !course.archived);
   const selected =
-    courses.find((course) => course.id === curso) ??
-    courses.find((course) => !course.archived) ??
-    courses[0];
+    courses.find((course) => course.id === curso) ?? active[0] ?? null;
 
   if (!selected) {
     return (
       <>
         <PageHeader title="Idiomas" />
-        <div className="max-w-2xl rounded-2xl glass p-6">
-          <h2 className="mb-4 text-xl font-semibold">Crea tu primer curso</h2>
-          <NewCourseForm suggestion="Inglés" />
-        </div>
+        <NewCourse archived={courses} />
       </>
     );
   }
@@ -44,27 +84,39 @@ export default async function LanguagesPage({
 
   return (
     <>
-      <PageHeader title="Idiomas" />
+      <PageHeader
+        title={selected.name}
+        actions={
+          selected.archived ? (
+            <Link
+              href="/idiomas"
+              className="rounded text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
+            >
+              Volver a Idiomas
+            </Link>
+          ) : null
+        }
+      />
 
-      <nav aria-label="Cursos" className="mb-6 flex flex-wrap gap-2">
-        {courses.map((course) => (
-          <Link
-            key={course.id}
-            href={`/idiomas?curso=${course.id}`}
-            aria-current={course.id === selected.id ? "page" : undefined}
-            className={cn(
-              "rounded-full border px-4 py-1.5 text-sm font-medium transition-colors",
-              course.id === selected.id
-                ? "border-transparent bg-primary text-primary-foreground"
-                : "bg-card text-muted-foreground hover:bg-muted",
-              course.archived && "border-dashed",
-            )}
-          >
-            {course.name}
-            {course.archived ? " (archivado)" : ""}
-          </Link>
-        ))}
-      </nav>
+      {active.length > 1 ? (
+        <nav aria-label="Cursos" className="mb-6 flex flex-wrap gap-2">
+          {active.map((course) => (
+            <Link
+              key={course.id}
+              href={`/idiomas?curso=${course.id}`}
+              aria-current={course.id === selected.id ? "page" : undefined}
+              className={cn(
+                "rounded-full border px-4 py-1.5 text-sm font-medium transition-colors",
+                course.id === selected.id
+                  ? "border-transparent bg-primary text-primary-foreground"
+                  : "glass text-muted-foreground hover:bg-muted",
+              )}
+            >
+              {course.name}
+            </Link>
+          ))}
+        </nav>
+      ) : null}
 
       {dashboard ? (
         <CoursePanel
@@ -75,15 +127,6 @@ export default async function LanguagesPage({
             .map((habit) => ({ id: habit.id, name: habit.name }))}
         />
       ) : null}
-
-      <details className="glass mt-8 rounded-2xl p-4">
-        <summary className="cursor-pointer text-sm font-medium">
-          Agregar otro idioma
-        </summary>
-        <div className="mt-4">
-          <NewCourseForm />
-        </div>
-      </details>
     </>
   );
 }
