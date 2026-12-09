@@ -66,7 +66,7 @@ internal static class NativeWindows
         try
         {
             using var process = Process.GetProcessById((int)processId);
-            return process.ProcessName.Equals("msedge", StringComparison.OrdinalIgnoreCase);
+            return JournalWindow.IsFromBrowser(process.ProcessName);
         }
         catch (ArgumentException)
         {
