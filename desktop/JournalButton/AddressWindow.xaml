@@ -12,11 +12,10 @@
         FontSize="14">
     <StackPanel Margin="24">
         <TextBlock Text="Dirección de Journal" FontSize="18" FontWeight="SemiBold" Foreground="{StaticResource Ink}" />
-        <TextBlock Margin="0,6,0,16" TextWrapping="Wrap" Foreground="{StaticResource Muted}"
-                   Text="Es la dirección con la que abres Journal en el navegador. Queda guardada solo en esta computadora." />
-        <TextBox x:Name="AddressBox" Padding="8,6" BorderBrush="#E8D5C8" TextChanged="OnTextChanged" />
+        <TextBox x:Name="AddressBox" Margin="0,16,0,0" Padding="8,6" BorderBrush="#E8D5C8" TextChanged="OnTextChanged" />
         <TextBlock x:Name="ErrorText" Margin="0,8,0,0" Foreground="#B42318" TextWrapping="Wrap" Visibility="Collapsed"
                    Text="Escribe una dirección que empiece con https://" />
+        <TextBlock Margin="0,8,0,0" Foreground="{StaticResource Muted}" Text="Solo se guarda en esta computadora." />
         <StackPanel Margin="0,20,0,0" Orientation="Horizontal" HorizontalAlignment="Right">
             <Button Content="Cancelar" Padding="16,6" Margin="0,0,8,0" IsCancel="True" />
             <Button Content="Guardar" Padding="16,6" IsDefault="True" Click="OnSave"

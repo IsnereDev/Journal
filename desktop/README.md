@@ -1,6 +1,6 @@
 # Botón de Journal para Windows
 
-Programa pequeño que muestra el ícono de Journal en un círculo siempre visible. Un clic abre Journal en su propia ventana de Edge; si ya está abierta, la trae al frente. El círculo se puede arrastrar y recuerda su posición.
+Programa pequeño que muestra el ícono de Journal en un círculo siempre visible. Un clic abre Journal en su propia ventana de Chrome (o de Edge, si Chrome no está instalado); si ya está abierta, la trae al frente. El círculo se puede arrastrar y recuerda su posición.
 
 ## Proyectos
 

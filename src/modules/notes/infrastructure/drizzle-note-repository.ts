@@ -18,6 +18,8 @@ type NoteRow = {
   updatedAt: Date;
 };
 
+const databaseClock = sql`clock_timestamp()`;
+
 export function createDrizzleNoteRepository(db: Executor): NoteRepository {
   async function withImages(rows: NoteRow[]): Promise<Note[]> {
     const noteIds = rows.map((row) => row.id);
@@ -74,7 +76,7 @@ export function createDrizzleNoteRepository(db: Executor): NoteRepository {
     async updateNote(userId, noteId, text) {
       const updated = await db
         .update(note)
-        .set(text)
+        .set({ ...text, updatedAt: databaseClock })
         .where(and(eq(note.id, noteId), eq(note.userId, userId)))
         .returning({ id: note.id });
       return updated.length > 0;
@@ -83,7 +85,7 @@ export function createDrizzleNoteRepository(db: Executor): NoteRepository {
     async touchNote(noteId) {
       await db
         .update(note)
-        .set({ updatedAt: new Date() })
+        .set({ updatedAt: databaseClock })
         .where(eq(note.id, noteId));
     },
 
