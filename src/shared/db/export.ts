@@ -2,6 +2,7 @@ import { eq, inArray } from "drizzle-orm";
 import type { Database } from "./client";
 import {
   activity,
+  activityColumn,
   activitySeries,
   activitySeriesSubtask,
   activitySubtask,
@@ -17,20 +18,22 @@ import {
   noteImage,
 } from "./schema";
 
-const EXPORT_FORMAT_VERSION = 2;
+const EXPORT_FORMAT_VERSION = 3;
 
 function idsOf(rows: ReadonlyArray<{ id: string }>): string[] {
   return rows.map((row) => row.id);
 }
 
 export async function exportUserData(db: Database, userId: string) {
-  const [habits, series, activities, courses, notes] = await Promise.all([
-    db.select().from(habit).where(eq(habit.userId, userId)),
-    db.select().from(activitySeries).where(eq(activitySeries.userId, userId)),
-    db.select().from(activity).where(eq(activity.userId, userId)),
-    db.select().from(languageCourse).where(eq(languageCourse.userId, userId)),
-    db.select().from(note).where(eq(note.userId, userId)),
-  ]);
+  const [habits, series, activities, columns, courses, notes] =
+    await Promise.all([
+      db.select().from(habit).where(eq(habit.userId, userId)),
+      db.select().from(activitySeries).where(eq(activitySeries.userId, userId)),
+      db.select().from(activity).where(eq(activity.userId, userId)),
+      db.select().from(activityColumn).where(eq(activityColumn.userId, userId)),
+      db.select().from(languageCourse).where(eq(languageCourse.userId, userId)),
+      db.select().from(note).where(eq(note.userId, userId)),
+    ]);
 
   const habitIds = idsOf(habits);
   const seriesIds = idsOf(series);
@@ -118,7 +121,13 @@ export async function exportUserData(db: Database, userId: string) {
     formatVersion: EXPORT_FORMAT_VERSION,
     exportedAt: new Date().toISOString(),
     habits: { habits, habitActivePeriods, habitSchedules, habitEntries },
-    calendar: { series, seriesSubtasks, activities, activitySubtasks },
+    calendar: {
+      series,
+      seriesSubtasks,
+      activities,
+      activitySubtasks,
+      columns,
+    },
     languages: { courses, lessons, studySessions, courseHabitLinks },
     notes: { notes, images: noteImages },
   };
