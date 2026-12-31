@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { type CalendarKind, calendar } from "@/modules/calendar";
 import { DayBoardView } from "@/modules/calendar/ui/day-board";
-import { getToday, requireSecuredUser } from "@/modules/identity";
+import { getToday } from "@/modules/identity";
 import { addDays, isIsoDate, monthOf } from "@/shared/domain/local-date";
 import { Button } from "@/shared/ui/components/button";
 import { longDate } from "@/shared/ui/date-format";
 import { PageHeader } from "@/shared/ui/page-header";
 import { WeekNavigation } from "@/shared/ui/week-navigation";
+import { requireCalendar } from "./calendar-access";
 import { CalendarSwitch, calendarPath } from "./calendar-switch";
 
 export async function DayView({
@@ -16,7 +17,7 @@ export async function DayView({
   kind: CalendarKind;
   dia: string | undefined;
 }) {
-  const user = await requireSecuredUser();
+  const { user, hasBothCalendars } = await requireCalendar(kind);
   const today = await getToday();
   const date = dia && isIsoDate(dia) ? dia : today;
   const day = await calendar.getDay(user.id, kind, date, today);
@@ -27,7 +28,9 @@ export async function DayView({
     <>
       <PageHeader
         title="Calendario"
-        actions={<CalendarSwitch current={kind} />}
+        actions={
+          hasBothCalendars ? <CalendarSwitch current={kind} /> : undefined
+        }
       />
       <DayBoardView
         key={`${kind}-${date}`}

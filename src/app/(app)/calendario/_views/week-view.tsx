@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { type CalendarKind, calendar } from "@/modules/calendar";
 import { CalendarBoard } from "@/modules/calendar/ui/calendar-board";
-import { getToday, requireSecuredUser } from "@/modules/identity";
+import { getToday } from "@/modules/identity";
 import {
   addDays,
   isIsoDate,
@@ -12,6 +12,7 @@ import { Button } from "@/shared/ui/components/button";
 import { weekRangeLabel } from "@/shared/ui/date-format";
 import { PageHeader } from "@/shared/ui/page-header";
 import { WeekNavigation } from "@/shared/ui/week-navigation";
+import { requireCalendar } from "./calendar-access";
 import { CalendarSwitch, calendarPath } from "./calendar-switch";
 
 const DAYS_IN_WEEK = 7;
@@ -23,7 +24,7 @@ export async function WeekView({
   kind: CalendarKind;
   semana: string | undefined;
 }) {
-  const user = await requireSecuredUser();
+  const { user, hasBothCalendars } = await requireCalendar(kind);
   const today = await getToday();
   const monday = startOfWeek(semana && isIsoDate(semana) ? semana : today);
   const week = await calendar.getWeek(user.id, kind, monday, today);
@@ -36,10 +37,12 @@ export async function WeekView({
       <PageHeader
         title="Calendario"
         actions={
-          <CalendarSwitch
-            current={kind}
-            suffix={isCurrentWeek ? "" : `?semana=${monday}`}
-          />
+          hasBothCalendars ? (
+            <CalendarSwitch
+              current={kind}
+              suffix={isCurrentWeek ? "" : `?semana=${monday}`}
+            />
+          ) : undefined
         }
       />
       <CalendarBoard

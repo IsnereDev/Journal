@@ -6,7 +6,7 @@ import {
   type Importance,
 } from "@/modules/calendar";
 import { ActivityIconMark } from "@/modules/calendar/ui/activity-style";
-import { getToday, requireSecuredUser } from "@/modules/identity";
+import { getToday } from "@/modules/identity";
 import {
   addDays,
   addMonths,
@@ -26,6 +26,7 @@ import {
 } from "@/shared/ui/date-format";
 import { PageHeader } from "@/shared/ui/page-header";
 import { cn } from "@/shared/ui/utils";
+import { requireCalendar } from "./calendar-access";
 import { CalendarSwitch, calendarPath } from "./calendar-switch";
 
 const MONTH_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/;
@@ -45,7 +46,7 @@ export async function MonthView({
   kind: CalendarKind;
   mes: string | undefined;
 }) {
-  const user = await requireSecuredUser();
+  const { user, hasBothCalendars } = await requireCalendar(kind);
   const today = await getToday();
   const base = calendarPath(kind);
   const month = mes && MONTH_PATTERN.test(mes) ? mes : monthOf(today);
@@ -63,7 +64,11 @@ export async function MonthView({
     <>
       <PageHeader
         title="Calendario"
-        actions={<CalendarSwitch current={kind} suffix={`/mes?mes=${month}`} />}
+        actions={
+          hasBothCalendars ? (
+            <CalendarSwitch current={kind} suffix={`/mes?mes=${month}`} />
+          ) : undefined
+        }
       />
 
       <div className="mb-4 flex flex-wrap items-center gap-2">
