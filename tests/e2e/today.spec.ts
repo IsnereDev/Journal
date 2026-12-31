@@ -79,3 +79,49 @@ test("the today screen warns about overdue activities", async ({
     page.getByRole("link", { name: /actividad(es)? atrasada/ }),
   ).toBeVisible();
 });
+
+test("the today screen shows the latest notes and creates new ones", async ({
+  page,
+}, testInfo) => {
+  const titles = ["Uno", "Dos", "Tres", "Cuatro"].map((name) =>
+    unique(`Nota ${name}`, testInfo.project.name),
+  );
+  const [oldest, second, third, newest] = titles as [
+    string,
+    string,
+    string,
+    string,
+  ];
+  const noteEditor = page.getByRole("dialog", { name: /nota/ });
+
+  await page.goto("/notas");
+  for (const title of [oldest, second, third]) {
+    await page.getByRole("button", { name: "Nueva nota" }).click();
+    await noteEditor.getByLabel("Título").fill(title);
+    await noteEditor.getByRole("button", { name: "Guardar" }).click();
+    await expect(noteEditor).toBeHidden();
+    await expect(
+      page.getByRole("button", { name: `Abrir nota ${title}` }),
+    ).toBeVisible();
+  }
+
+  await page.goto("/hoy");
+  await expect(page.getByRole("heading", { name: "Notas" })).toBeVisible();
+  await page.getByRole("button", { name: "Nueva nota" }).click();
+  await noteEditor.getByLabel("Título").fill(newest);
+  await noteEditor.getByRole("button", { name: "Guardar" }).click();
+  await expect(noteEditor).toBeHidden();
+
+  await expect(page).toHaveURL(/\/hoy$/);
+  for (const title of [newest, third, second]) {
+    await expect(
+      page.getByRole("button", { name: `Abrir nota ${title}` }),
+    ).toBeVisible();
+  }
+  await expect(
+    page.getByRole("button", { name: `Abrir nota ${oldest}` }),
+  ).toHaveCount(0);
+
+  await page.getByRole("button", { name: `Abrir nota ${third}` }).click();
+  await expect(noteEditor.getByLabel("Título")).toHaveValue(third);
+});
