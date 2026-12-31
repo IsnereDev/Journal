@@ -2,6 +2,7 @@ import { relations, sql } from "drizzle-orm";
 import {
   bigint,
   boolean,
+  check,
   index,
   integer,
   pgTable,
@@ -187,6 +188,11 @@ export const userSettings = pgTable("user_settings", {
   reportYellowThreshold: integer("report_yellow_threshold")
     .default(50)
     .notNull(),
+  enabledModules: text("enabled_modules")
+    .array()
+    .default(sql`'{}'::text[]`)
+    .notNull(),
+  background: text("background").default("office").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true })
     .defaultNow()
     .notNull(),
@@ -195,3 +201,28 @@ export const userSettings = pgTable("user_settings", {
     .$onUpdate(() => new Date())
     .notNull(),
 });
+
+export const invitation = pgTable(
+  "invitation",
+  {
+    id: uuid("id").primaryKey().default(sql`uuidv7()`),
+    tokenHash: text("token_hash").notNull().unique(),
+    createdBy: uuid("created_by")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    usedAt: timestamp("used_at", { withTimezone: true }),
+    usedBy: uuid("used_by").references(() => user.id, {
+      onDelete: "set null",
+    }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    check(
+      "invitation_token_hash_is_sha256",
+      sql`${table.tokenHash} ~ '^[0-9a-f]{64}$'`,
+    ),
+  ],
+);

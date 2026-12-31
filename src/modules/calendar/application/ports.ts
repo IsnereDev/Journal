@@ -1,6 +1,7 @@
 import type { IsoDate } from "@/shared/domain/local-date";
 import type { Activity, ActivityContent, Series } from "../domain/activity";
 import type { CalendarKind } from "../domain/activity-style";
+import type { WorkColumn } from "../domain/work-column";
 
 export type DateRange = {
   readonly from: IsoDate;
@@ -12,6 +13,7 @@ export type NewActivity = ActivityContent & {
   readonly scheduledDate: IsoDate | null;
   readonly seriesId: string | null;
   readonly occurrenceDate: IsoDate | null;
+  readonly columnId: string | null;
   readonly subtaskTitles: readonly string[];
 };
 
@@ -19,6 +21,7 @@ export type ActivityPatch = Partial<ActivityContent> & {
   readonly scheduledDate?: IsoDate | null;
   readonly completed?: boolean;
   readonly cancelled?: boolean;
+  readonly columnId?: string | null;
 };
 
 export type NewSeries = ActivityContent & {
@@ -125,5 +128,24 @@ export interface CalendarRepository {
     userId: string,
     activityId: string,
     position: number,
+  ): Promise<void>;
+  listColumns(userId: string, calendar: CalendarKind): Promise<WorkColumn[]>;
+  lockColumns(userId: string, calendar: CalendarKind): Promise<void>;
+  findColumn(
+    userId: string,
+    calendar: CalendarKind,
+    columnId: string,
+  ): Promise<WorkColumn | null>;
+  insertColumn(
+    userId: string,
+    calendar: CalendarKind,
+    name: string,
+    position: number,
+  ): Promise<string>;
+  renameColumn(userId: string, columnId: string, name: string): Promise<void>;
+  deleteColumn(userId: string, columnId: string): Promise<void>;
+  saveColumnPositions(
+    userId: string,
+    orderedColumnIds: readonly string[],
   ): Promise<void>;
 }

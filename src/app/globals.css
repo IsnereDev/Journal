@@ -151,6 +151,27 @@
   --photo-landscape-jpg: url("/fondos/loft-noche-horizontal.jpg");
 }
 
+:root[data-background="office"] {
+  --backdrop: linear-gradient(160deg, #f6f1e9 0%, #ebeef0 55%, #dde6ea 100%);
+}
+
+:root[data-background="office"][data-theme="night"] {
+  --backdrop: linear-gradient(160deg, #1d1a22 0%, #15151d 60%, #101419 100%);
+}
+
+.background-preview[data-preview="loft"] {
+  background-image: url("/fondos/loft-dia-horizontal.jpg");
+}
+
+.background-preview[data-preview="office"] {
+  background-image: linear-gradient(
+    160deg,
+    #f6f1e9 0%,
+    #ebeef0 55%,
+    #dde6ea 100%
+  );
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -251,6 +272,10 @@
           var(--photo-landscape-jpg) type("image/jpeg")
         );
     }
+  }
+
+  :root[data-background="office"] body::before {
+    background-image: var(--veil), var(--backdrop);
   }
 
   h1,

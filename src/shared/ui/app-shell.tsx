@@ -2,6 +2,7 @@
 
 import {
   CalendarDaysIcon,
+  GraduationCapIcon,
   LanguagesIcon,
   ListChecksIcon,
   type LucideIcon,
@@ -12,41 +13,46 @@ import {
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
+import type { AppModule } from "@/shared/domain/preferences";
 import { APP_ICON_DATA_URI } from "./app-icon-art";
+import {
+  isCurrentSection,
+  type NavigationId,
+  navigationFor,
+} from "./navigation";
 import { cn } from "./utils";
 
 type Destination = {
   readonly href: string;
+  readonly section: string;
   readonly label: string;
   readonly icon: LucideIcon;
 };
 
-const DESTINATIONS: readonly Destination[] = [
-  { href: "/hoy", label: "Hoy", icon: SunIcon },
-  { href: "/habitos", label: "Hábitos", icon: ListChecksIcon },
-  { href: "/calendario", label: "Calendario", icon: CalendarDaysIcon },
-  { href: "/notas", label: "Notas", icon: StickyNoteIcon },
-  { href: "/idiomas", label: "Idiomas", icon: LanguagesIcon },
-];
+const ICONS: Record<NavigationId, LucideIcon> = {
+  today: SunIcon,
+  habits: ListChecksIcon,
+  calendar: CalendarDaysIcon,
+  notes: StickyNoteIcon,
+  study: GraduationCapIcon,
+  languages: LanguagesIcon,
+};
 
 const SETTINGS: Destination = {
   href: "/ajustes",
+  section: "/ajustes",
   label: "Ajustes",
   icon: SettingsIcon,
 };
 
-function isCurrent(pathname: string, href: string): boolean {
-  return pathname === href || pathname.startsWith(`${href}/`);
-}
-
 function SidebarLink({
-  destination: { href, label, icon: Icon },
+  destination: { href, section, label, icon: Icon },
   pathname,
 }: {
   destination: Destination;
   pathname: string;
 }) {
-  const current = isCurrent(pathname, href);
+  const current = isCurrentSection(pathname, section);
   return (
     <Link
       href={href}
@@ -75,8 +81,18 @@ export function BrandMark({ className }: { className?: string }) {
   );
 }
 
-export function AppShell({ children }: { children: ReactNode }) {
+export function AppShell({
+  modules,
+  children,
+}: {
+  modules: readonly AppModule[];
+  children: ReactNode;
+}) {
   const pathname = usePathname();
+  const destinations: Destination[] = navigationFor(modules).map((item) => ({
+    ...item,
+    icon: ICONS[item.id],
+  }));
 
   return (
     <div className="flex min-h-dvh">
@@ -91,7 +107,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </span>
         </Link>
         <nav aria-label="Principal" className="grid gap-1">
-          {DESTINATIONS.map((destination) => (
+          {destinations.map((destination) => (
             <SidebarLink
               key={destination.href}
               destination={destination}
@@ -114,9 +130,15 @@ export function AppShell({ children }: { children: ReactNode }) {
         aria-label="Principal"
         className="glass fixed inset-x-3.5 bg-nav-surface bottom-[calc(0.875rem+env(safe-area-inset-bottom))] z-40 rounded-3xl px-1.5 md:hidden"
       >
-        <ul className="mx-auto grid max-w-md grid-cols-5">
-          {DESTINATIONS.map(({ href, label, icon: Icon }) => {
-            const current = isCurrent(pathname, href);
+        <ul
+          className="mx-auto grid max-w-md"
+          style={{
+            gridTemplateColumns: `repeat(${destinations.length}, minmax(0, 1fr))`,
+          }}
+        >
+          {destinations.map(({ href, section, label, icon: Icon }) => {
+            const current = isCurrentSection(pathname, section);
+            const showsLabel = current || destinations.length <= 5;
             return (
               <li key={href} className="flex justify-center py-2">
                 <Link
@@ -130,7 +152,9 @@ export function AppShell({ children }: { children: ReactNode }) {
                   )}
                 >
                   <Icon className="size-5" aria-hidden />
-                  {label}
+                  <span className={showsLabel ? undefined : "sr-only"}>
+                    {label}
+                  </span>
                 </Link>
               </li>
             );

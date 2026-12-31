@@ -19,7 +19,7 @@ import { WeekdayChart } from "@/modules/habits/ui/weekday-chart";
 import {
   getReportThresholds,
   getToday,
-  requireSecuredUser,
+  requireModule,
 } from "@/modules/identity";
 import {
   addMonths,
@@ -112,7 +112,7 @@ export default async function HabitReportPage({
 }: {
   searchParams: Promise<{ mes?: string }>;
 }) {
-  const user = await requireSecuredUser();
+  const user = await requireModule("habits");
   const today = await getToday();
   const { mes } = await searchParams;
   const currentMonth = monthOf(today);

@@ -29,4 +29,5 @@ export type {
   CalendarItem,
   CalendarWeek,
 } from "./domain/calendar-week";
+export type { DayBoard, DayColumn } from "./domain/day-board";
 export type { Recurrence } from "./domain/recurrence";

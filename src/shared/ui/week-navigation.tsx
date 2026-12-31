@@ -8,17 +8,21 @@ export function WeekNavigation({
   nextHref,
   todayHref,
   isCurrent,
+  previousLabel = "Semana anterior",
+  nextLabel = "Semana siguiente",
 }: {
   label: string;
   previousHref: string;
   nextHref: string;
   todayHref: string;
   isCurrent: boolean;
+  previousLabel?: string;
+  nextLabel?: string;
 }) {
   return (
     <div className="flex items-center gap-1">
       <Button variant="ghost" size="icon" asChild>
-        <Link href={previousHref} aria-label="Semana anterior">
+        <Link href={previousHref} aria-label={previousLabel}>
           <ChevronLeftIcon />
         </Link>
       </Button>
@@ -26,7 +30,7 @@ export function WeekNavigation({
         {label}
       </span>
       <Button variant="ghost" size="icon" asChild>
-        <Link href={nextHref} aria-label="Semana siguiente">
+        <Link href={nextHref} aria-label={nextLabel}>
           <ChevronRightIcon />
         </Link>
       </Button>

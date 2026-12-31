@@ -12,6 +12,7 @@ import {
   PencilIcon,
   PlusIcon,
   RepeatIcon,
+  StickyNoteIcon,
   Trash2Icon,
   XIcon,
 } from "lucide-react";
@@ -190,9 +191,25 @@ export function ActivityCardView({
   dragHandle?: React.ReactNode;
 }) {
   const [expanded, setExpanded] = useState(false);
+  const [addingSubtasks, setAddingSubtasks] = useState(false);
   const doneSubtasks = item.subtasks.filter((one) => one.completed).length;
   const hasSubtasks = item.subtasks.length > 0;
+  const hasNote = item.notes !== null && item.notes.length > 0;
   const time = timeRange(item);
+  const title = (
+    <>
+      <ActivityIconMark
+        icon={item.icon}
+        color={item.color}
+        className="mr-1 inline-block align-[-3px]"
+      />
+      {item.title}
+    </>
+  );
+  const titleStyle = cn(
+    "min-w-0 flex-1 text-sm leading-snug font-medium break-words",
+    item.completed && "text-muted-foreground line-through",
+  );
 
   return (
     <article
@@ -213,19 +230,21 @@ export function ActivityCardView({
             onToggle={() => handlers.onToggle(item)}
           />
         </span>
-        <p
-          className={cn(
-            "min-w-0 flex-1 text-sm leading-snug font-medium break-words",
-            item.completed && "text-muted-foreground line-through",
-          )}
-        >
-          <ActivityIconMark
-            icon={item.icon}
-            color={item.color}
-            className="mr-1 inline-block align-[-3px]"
-          />
-          {item.title}
-        </p>
+        {hasNote || hasSubtasks ? (
+          <button
+            type="button"
+            aria-expanded={expanded}
+            onClick={() => setExpanded((open) => !open)}
+            className={cn(
+              titleStyle,
+              "rounded text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
+            )}
+          >
+            {title}
+          </button>
+        ) : (
+          <p className={titleStyle}>{title}</p>
+        )}
       </div>
 
       <div className="mt-0.5 flex items-center justify-between gap-1 pl-7">
@@ -247,6 +266,9 @@ export function ActivityCardView({
           ) : null}
           {item.isRecurring ? (
             <RepeatIcon className="size-3" aria-label="Se repite" />
+          ) : null}
+          {hasNote ? (
+            <StickyNoteIcon className="size-3" aria-label="Tiene nota" />
           ) : null}
           {overdue && item.date ? (
             <span className="font-medium text-overdue">
@@ -296,7 +318,12 @@ export function ActivityCardView({
                 Duplicar
               </DropdownMenuItem>
               {hasSubtasks ? null : (
-                <DropdownMenuItem onSelect={() => setExpanded(true)}>
+                <DropdownMenuItem
+                  onSelect={() => {
+                    setExpanded(true);
+                    setAddingSubtasks(true);
+                  }}
+                >
                   <ListPlusIcon aria-hidden />
                   Agregar subtareas
                 </DropdownMenuItem>
@@ -312,7 +339,14 @@ export function ActivityCardView({
           </DropdownMenu>
         </div>
       </div>
-      {expanded ? <Subtasks item={item} handlers={handlers} /> : null}
+      {expanded && hasNote ? (
+        <p className="mt-3 border-t pt-3 text-sm leading-snug break-words whitespace-pre-wrap">
+          {item.notes}
+        </p>
+      ) : null}
+      {expanded && (hasSubtasks || addingSubtasks) ? (
+        <Subtasks item={item} handlers={handlers} />
+      ) : null}
     </article>
   );
 }

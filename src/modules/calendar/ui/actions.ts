@@ -28,6 +28,9 @@ const MESSAGES: Record<CalendarError, string> = {
     "Revisa las horas: la de fin debe ser posterior a la de inicio.",
   invalid_recurrence: "Revisa los días elegidos para la repetición.",
   invalid_style: "Elige un ícono y un color de la lista.",
+  invalid_column_name: "Escribe un nombre de hasta 40 caracteres.",
+  too_many_columns: "Ya tienes 8 columnas, que es el máximo.",
+  last_column: "Debe quedar al menos una columna.",
 };
 
 const MAX_SUBTASKS = 30;
@@ -86,11 +89,14 @@ const seriesEnd = z.discriminatedUnion("kind", [
 
 const subtasks = z.array(z.string().max(300)).max(MAX_SUBTASKS);
 
+const columnId = z.uuid();
+
 const newActivity = z.object({
   content,
   date: isoDate.nullable(),
   subtasks,
   repeat: z.object({ recurrence, end: seriesEnd }).nullable(),
+  columnId: columnId.nullable().optional(),
 });
 
 const itemEdit = z.object({
@@ -318,4 +324,116 @@ export async function getItemDetailsAction(
     return null;
   }
   return calendar.getItemDetails(user.id, parsed.data);
+}
+
+const columnName = z.string().max(200);
+const calendarKind = z.enum(CALENDAR_KINDS);
+
+export async function createColumnAction(
+  kind: unknown,
+  name: unknown,
+): Promise<ActionResult> {
+  const user = await requireSecuredUser();
+  const parsed = z
+    .object({ kind: calendarKind, name: columnName })
+    .safeParse({ kind, name });
+  if (!parsed.success) {
+    return actionError(INVALID_INPUT);
+  }
+  return respond(
+    await calendar.createColumn(user.id, parsed.data.kind, parsed.data.name),
+  );
+}
+
+export async function renameColumnAction(
+  kind: unknown,
+  id: unknown,
+  name: unknown,
+): Promise<ActionResult> {
+  const user = await requireSecuredUser();
+  const parsed = z
+    .object({ kind: calendarKind, id: columnId, name: columnName })
+    .safeParse({ kind, id, name });
+  if (!parsed.success) {
+    return actionError(INVALID_INPUT);
+  }
+  return respond(
+    await calendar.renameColumn(
+      user.id,
+      parsed.data.kind,
+      parsed.data.id,
+      parsed.data.name,
+    ),
+  );
+}
+
+export async function moveColumnAction(
+  kind: unknown,
+  id: unknown,
+  direction: unknown,
+): Promise<ActionResult> {
+  const user = await requireSecuredUser();
+  const parsed = z
+    .object({
+      kind: calendarKind,
+      id: columnId,
+      direction: z.enum(["left", "right"]),
+    })
+    .safeParse({ kind, id, direction });
+  if (!parsed.success) {
+    return actionError(INVALID_INPUT);
+  }
+  return respond(
+    await calendar.moveColumn(
+      user.id,
+      parsed.data.kind,
+      parsed.data.id,
+      parsed.data.direction,
+    ),
+  );
+}
+
+export async function deleteColumnAction(
+  kind: unknown,
+  id: unknown,
+): Promise<ActionResult> {
+  const user = await requireSecuredUser();
+  const parsed = z
+    .object({ kind: calendarKind, id: columnId })
+    .safeParse({ kind, id });
+  if (!parsed.success) {
+    return actionError(INVALID_INPUT);
+  }
+  return respond(
+    await calendar.deleteColumn(user.id, parsed.data.kind, parsed.data.id),
+  );
+}
+
+export async function placeInColumnAction(
+  kind: unknown,
+  key: unknown,
+  target: unknown,
+  keysOfDay: unknown,
+): Promise<ActionResult> {
+  const user = await requireSecuredUser();
+  const parsed = z
+    .object({
+      kind: calendarKind,
+      key: itemKey,
+      target: z.object({ columnId, date: isoDate }),
+      keys: orderedKeys,
+    })
+    .safeParse({ kind, key, target, keys: keysOfDay });
+  if (!parsed.success) {
+    return actionError(INVALID_INPUT);
+  }
+  return respond(
+    await calendar.placeInColumn(
+      user.id,
+      parsed.data.kind,
+      parsed.data.key,
+      parsed.data.target,
+      parsed.data.keys,
+    ),
+  );
 }

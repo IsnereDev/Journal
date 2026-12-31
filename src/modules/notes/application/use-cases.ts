@@ -1,7 +1,7 @@
 import { err, ok, type Result } from "@/shared/domain/result";
 import {
-  type NoteText,
-  type NoteTextError,
+  type NoteContent,
+  type NoteContentError,
   normalizeNote,
 } from "../domain/note";
 import {
@@ -10,13 +10,20 @@ import {
   type ImageError,
   validateImage,
 } from "../domain/note-image";
-import type { ImageStore, Note, NoteRepository } from "./ports";
+import {
+  canAddSubject,
+  normalizeSubjectName,
+  type SubjectError,
+} from "../domain/subject";
+import type { ImageStore, Note, NoteRepository, Subject } from "./ports";
 
 export type NoteError =
   | "not_found"
   | "too_many_images"
   | "invalid_size"
-  | NoteTextError
+  | "too_many_subjects"
+  | SubjectError
+  | NoteContentError
   | ImageError;
 
 export type NewImageInput = {
@@ -49,27 +56,40 @@ export function createNoteUseCases(notes: NoteRepository, store: ImageStore) {
     return notes.listNotes(userId);
   }
 
+  function listRecentNotes(userId: string, limit: number): Promise<Note[]> {
+    return notes.listNotes(userId, limit);
+  }
+
   async function createNote(
     userId: string,
-    input: NoteText,
+    input: NoteContent,
   ): Promise<Result<string, NoteError>> {
-    const text = normalizeNote(input);
-    if (!text.ok) {
-      return text;
+    const content = normalizeNote(input);
+    if (!content.ok) {
+      return content;
     }
-    return ok(await notes.insertNote(userId, text.value));
+    return ok(await notes.insertNote(userId, content.value));
   }
 
   async function updateNote(
     userId: string,
     noteId: string,
-    input: NoteText,
+    input: NoteContent,
   ): Promise<Result<void, NoteError>> {
-    const text = normalizeNote(input);
-    if (!text.ok) {
-      return text;
+    const content = normalizeNote(input);
+    if (!content.ok) {
+      return content;
     }
-    const updated = await notes.updateNote(userId, noteId, text.value);
+    const updated = await notes.updateNote(userId, noteId, content.value);
+    return updated ? ok() : err("not_found");
+  }
+
+  async function setItemCompleted(
+    userId: string,
+    itemId: string,
+    completed: boolean,
+  ): Promise<Result<void, NoteError>> {
+    const updated = await notes.setItemCompleted(userId, itemId, completed);
     return updated ? ok() : err("not_found");
   }
 
@@ -153,10 +173,88 @@ export function createNoteUseCases(notes: NoteRepository, store: ImageStore) {
       : null;
   }
 
+  function listSubjects(userId: string): Promise<Subject[]> {
+    return notes.listSubjects(userId);
+  }
+
+  async function getSubject(
+    userId: string,
+    subjectId: string,
+  ): Promise<{ subject: Subject; classes: Note[] } | null> {
+    const subject = await notes.findSubject(userId, subjectId);
+    if (!subject) {
+      return null;
+    }
+    return { subject, classes: await notes.listClasses(userId, subjectId) };
+  }
+
+  async function createSubject(
+    userId: string,
+    name: string,
+  ): Promise<Result<string, NoteError>> {
+    const cleaned = normalizeSubjectName(name);
+    if (!cleaned.ok) {
+      return cleaned;
+    }
+    const existing = await notes.listSubjects(userId);
+    if (!canAddSubject(existing.length)) {
+      return err("too_many_subjects");
+    }
+    return ok(await notes.insertSubject(userId, cleaned.value));
+  }
+
+  async function renameSubject(
+    userId: string,
+    subjectId: string,
+    name: string,
+  ): Promise<Result<void, NoteError>> {
+    const cleaned = normalizeSubjectName(name);
+    if (!cleaned.ok) {
+      return cleaned;
+    }
+    const renamed = await notes.renameSubject(userId, subjectId, cleaned.value);
+    return renamed ? ok() : err("not_found");
+  }
+
+  async function deleteSubject(
+    userId: string,
+    subjectId: string,
+  ): Promise<Result<void, NoteError>> {
+    const keys = await notes.deleteSubject(userId, subjectId);
+    if (!keys) {
+      return err("not_found");
+    }
+    await deleteObjects(keys);
+    return ok();
+  }
+
+  async function createClass(
+    userId: string,
+    subjectId: string,
+    input: NoteContent,
+  ): Promise<Result<string, NoteError>> {
+    const content = normalizeNote(input);
+    if (!content.ok) {
+      return content;
+    }
+    if (!(await notes.findSubject(userId, subjectId))) {
+      return err("not_found");
+    }
+    return ok(await notes.insertNote(userId, content.value, subjectId));
+  }
+
   return {
+    listSubjects,
+    getSubject,
+    createSubject,
+    renameSubject,
+    deleteSubject,
+    createClass,
     listNotes,
+    listRecentNotes,
     createNote,
     updateNote,
+    setItemCompleted,
     deleteNote,
     addImage,
     removeImage,

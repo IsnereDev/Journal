@@ -22,6 +22,34 @@
       "when": 1796759965573,
       "tag": "0002_notas",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798753778857,
+      "tag": "0003_dia_laboral_por_columnas",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798754898482,
+      "tag": "0004_notas_con_lista_de_tareas",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798755455792,
+      "tag": "0005_cuentas_modulos_y_fondo",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798756905591,
+      "tag": "0006_notas_de_estudio",
+      "breakpoints": true
     }
   ]
 }

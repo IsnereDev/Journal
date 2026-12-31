@@ -21,8 +21,10 @@ import type {
 } from "../application/ports";
 import type { Activity, Series, Subtask } from "../domain/activity";
 import { type ActivityIcon, isActivityIcon } from "../domain/activity-style";
+import type { WorkColumn } from "../domain/work-column";
 import {
   activity,
+  activityColumn,
   activitySeries,
   activitySeriesSubtask,
   activitySubtask,
@@ -30,6 +32,11 @@ import {
 
 type ActivityRow = typeof activity.$inferSelect;
 type SeriesRow = typeof activitySeries.$inferSelect;
+type ColumnRow = typeof activityColumn.$inferSelect;
+
+function toColumn(row: ColumnRow): WorkColumn {
+  return { id: row.id, name: row.name, position: row.position };
+}
 
 const TIME_LENGTH = 5;
 
@@ -58,6 +65,7 @@ function toActivity(row: ActivityRow, subtasks: readonly Subtask[]): Activity {
     seriesId: row.seriesId,
     occurrenceDate: row.occurrenceDate as IsoDate | null,
     cancelled: row.cancelled,
+    columnId: row.columnId,
     createdAt: row.createdAt.toISOString(),
     subtasks,
   };
@@ -143,6 +151,9 @@ export function createDrizzleCalendarRepository(
 
   const ownedActivity = (userId: string, activityId: string) =>
     and(eq(activity.id, activityId), eq(activity.userId, userId));
+
+  const ownedColumn = (userId: string, columnId: string) =>
+    and(eq(activityColumn.id, columnId), eq(activityColumn.userId, userId));
 
   const ownedSeries = (userId: string, seriesId: string) =>
     and(eq(activitySeries.id, seriesId), eq(activitySeries.userId, userId));
@@ -514,6 +525,72 @@ export function createDrizzleCalendarRepository(
             eq(activitySubtask.position, position),
           ),
         );
+    },
+
+    async listColumns(userId, calendar) {
+      const rows = await db
+        .select()
+        .from(activityColumn)
+        .where(
+          and(
+            eq(activityColumn.userId, userId),
+            eq(activityColumn.calendar, calendar),
+          ),
+        )
+        .orderBy(asc(activityColumn.position), asc(activityColumn.createdAt));
+      return rows.map(toColumn);
+    },
+
+    async lockColumns(userId, calendar) {
+      await db.execute(
+        sql`select pg_advisory_xact_lock(hashtextextended(${`activity_column:${userId}:${calendar}`}, 0))`,
+      );
+    },
+
+    async findColumn(userId, calendar, columnId) {
+      const [row] = await db
+        .select()
+        .from(activityColumn)
+        .where(
+          and(
+            ownedColumn(userId, columnId),
+            eq(activityColumn.calendar, calendar),
+          ),
+        );
+      return row ? toColumn(row) : null;
+    },
+
+    async insertColumn(userId, calendar, name, position) {
+      const [created] = await db
+        .insert(activityColumn)
+        .values({ userId, calendar, name, position })
+        .returning({ id: activityColumn.id });
+      if (!created) {
+        throw new Error("No se pudo crear la columna");
+      }
+      return created.id;
+    },
+
+    async renameColumn(userId, columnId, name) {
+      await db
+        .update(activityColumn)
+        .set({ name })
+        .where(ownedColumn(userId, columnId));
+    },
+
+    async deleteColumn(userId, columnId) {
+      await db.delete(activityColumn).where(ownedColumn(userId, columnId));
+    },
+
+    async saveColumnPositions(userId, orderedColumnIds) {
+      await db.transaction(async (tx) => {
+        for (const [position, columnId] of orderedColumnIds.entries()) {
+          await tx
+            .update(activityColumn)
+            .set({ position })
+            .where(ownedColumn(userId, columnId));
+        }
+      });
     },
   };
 }
