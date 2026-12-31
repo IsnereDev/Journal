@@ -14,6 +14,7 @@ Cada carpeta describe una funcionalidad con criterios de aceptación en formato 
 | [008](008-notas-e-idioma-unico/spec.md) | Notas con imágenes, un solo idioma activo y Ajustes fuera de la barra | Implementada |
 | [009](009-boton-de-escritorio/spec.md) | Botón flotante para abrir Journal en Windows | Implementada |
 | [010](010-dia-laboral-y-notas-en-tarjetas/spec.md) | Día laboral por columnas y notas visibles en las tarjetas | Implementada |
+| [011](011-notas-con-lista-y-notas-en-hoy/spec.md) | Lista de tareas en las notas y notas en Hoy | Implementada |
 
 **Nota sobre el orden.** Estas cinco especificaciones se escribieron la misma noche que el código, a partir de la especificación funcional ya aprobada. Las reglas de negocio sí se hicieron con TDD (primero la prueba). De aquí en adelante, cada funcionalidad nueva empieza por su `spec.md`, se revisa, y solo después se implementa.
 
