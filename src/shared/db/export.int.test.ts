@@ -62,6 +62,7 @@ async function fillAccount(userId: string) {
     subtasks: ["Frutas"],
     repeat: null,
   });
+  await calendar.getDay(userId, "work", today, today);
   const course = await languages.createCourse(userId, {
     name: "Inglés",
     language: "en",
@@ -102,7 +103,7 @@ describe("exportUserData", () => {
 
     const data = await exportUserData(db, userId);
 
-    expect(data.formatVersion).toBe(2);
+    expect(data.formatVersion).toBe(3);
     expect(data.habits.habits.map((row) => row.name)).toEqual(["Vitamina"]);
     expect(data.habits.habitActivePeriods).toHaveLength(1);
     expect(data.habits.habitSchedules[0]?.weekdays).toEqual([1, 2, 3]);
@@ -116,6 +117,11 @@ describe("exportUserData", () => {
     ]);
     expect(data.calendar.activitySubtasks.map((row) => row.title)).toEqual([
       "Frutas",
+    ]);
+    expect(data.calendar.columns.map((row) => row.name)).toEqual([
+      "Hacer",
+      "Esperar en T3",
+      "Virtual",
     ]);
     expect(data.languages.courses.map((row) => row.name)).toEqual(["Inglés"]);
     expect(data.languages.lessons[0]?.contentHtml).toBe("<p>Hello</p>");
@@ -139,6 +145,7 @@ describe("exportUserData", () => {
     expect(data.habits.habitEntries).toEqual([]);
     expect(data.calendar.series).toEqual([]);
     expect(data.calendar.activities).toEqual([]);
+    expect(data.calendar.columns).toEqual([]);
     expect(data.languages.courses).toEqual([]);
     expect(data.languages.lessons).toEqual([]);
     expect(data.notes.notes).toEqual([]);
