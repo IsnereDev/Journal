@@ -29,6 +29,13 @@
       "when": 1798753778857,
       "tag": "0003_dia_laboral_por_columnas",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798754898482,
+      "tag": "0004_notas_con_lista_de_tareas",
+      "breakpoints": true
     }
   ]
 }

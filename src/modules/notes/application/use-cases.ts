@@ -1,7 +1,7 @@
 import { err, ok, type Result } from "@/shared/domain/result";
 import {
-  type NoteText,
-  type NoteTextError,
+  type NoteContent,
+  type NoteContentError,
   normalizeNote,
 } from "../domain/note";
 import {
@@ -16,7 +16,7 @@ export type NoteError =
   | "not_found"
   | "too_many_images"
   | "invalid_size"
-  | NoteTextError
+  | NoteContentError
   | ImageError;
 
 export type NewImageInput = {
@@ -49,27 +49,40 @@ export function createNoteUseCases(notes: NoteRepository, store: ImageStore) {
     return notes.listNotes(userId);
   }
 
+  function listRecentNotes(userId: string, limit: number): Promise<Note[]> {
+    return notes.listNotes(userId, limit);
+  }
+
   async function createNote(
     userId: string,
-    input: NoteText,
+    input: NoteContent,
   ): Promise<Result<string, NoteError>> {
-    const text = normalizeNote(input);
-    if (!text.ok) {
-      return text;
+    const content = normalizeNote(input);
+    if (!content.ok) {
+      return content;
     }
-    return ok(await notes.insertNote(userId, text.value));
+    return ok(await notes.insertNote(userId, content.value));
   }
 
   async function updateNote(
     userId: string,
     noteId: string,
-    input: NoteText,
+    input: NoteContent,
   ): Promise<Result<void, NoteError>> {
-    const text = normalizeNote(input);
-    if (!text.ok) {
-      return text;
+    const content = normalizeNote(input);
+    if (!content.ok) {
+      return content;
     }
-    const updated = await notes.updateNote(userId, noteId, text.value);
+    const updated = await notes.updateNote(userId, noteId, content.value);
+    return updated ? ok() : err("not_found");
+  }
+
+  async function setItemCompleted(
+    userId: string,
+    itemId: string,
+    completed: boolean,
+  ): Promise<Result<void, NoteError>> {
+    const updated = await notes.setItemCompleted(userId, itemId, completed);
     return updated ? ok() : err("not_found");
   }
 
@@ -155,8 +168,10 @@ export function createNoteUseCases(notes: NoteRepository, store: ImageStore) {
 
   return {
     listNotes,
+    listRecentNotes,
     createNote,
     updateNote,
+    setItemCompleted,
     deleteNote,
     addImage,
     removeImage,

@@ -16,9 +16,10 @@ import {
   languageStudySession,
   note,
   noteImage,
+  noteItem,
 } from "./schema";
 
-const EXPORT_FORMAT_VERSION = 3;
+const EXPORT_FORMAT_VERSION = 4;
 
 function idsOf(rows: ReadonlyArray<{ id: string }>): string[] {
   return rows.map((row) => row.id);
@@ -51,6 +52,7 @@ export async function exportUserData(db: Database, userId: string) {
     studySessions,
     courseHabitLinks,
     noteImages,
+    noteItems,
   ] = await Promise.all([
     habitIds.length
       ? db
@@ -115,6 +117,9 @@ export async function exportUserData(db: Database, userId: string) {
           .from(noteImage)
           .where(inArray(noteImage.noteId, noteIds))
       : [],
+    noteIds.length
+      ? db.select().from(noteItem).where(inArray(noteItem.noteId, noteIds))
+      : [],
   ]);
 
   return {
@@ -129,7 +134,7 @@ export async function exportUserData(db: Database, userId: string) {
       columns,
     },
     languages: { courses, lessons, studySessions, courseHabitLinks },
-    notes: { notes, images: noteImages },
+    notes: { notes, images: noteImages, items: noteItems },
   };
 }
 
