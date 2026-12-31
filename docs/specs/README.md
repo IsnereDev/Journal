@@ -16,6 +16,7 @@ Cada carpeta describe una funcionalidad con criterios de aceptación en formato 
 | [010](010-dia-laboral-y-notas-en-tarjetas/spec.md) | Día laboral por columnas y notas visibles en las tarjetas | Implementada |
 | [011](011-notas-con-lista-y-notas-en-hoy/spec.md) | Lista de tareas en las notas y notas en Hoy | Implementada |
 | [012](012-cuentas-modulos-y-fondo/spec.md) | Cuentas por invitación, módulos activables y fondo por cuenta | Implementada, faltan las fotos de Oficina |
+| [013](013-notas-de-estudio/spec.md) | Notas de estudio por materias y clases | Implementada |
 
 **Nota sobre el orden.** Estas cinco especificaciones se escribieron la misma noche que el código, a partir de la especificación funcional ya aprobada. Las reglas de negocio sí se hicieron con TDD (primero la prueba). De aquí en adelante, cada funcionalidad nueva empieza por su `spec.md`, se revisa, y solo después se implementa.
 
