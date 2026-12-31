@@ -5,6 +5,7 @@ export type NavigationId =
   | "habits"
   | "calendar"
   | "notes"
+  | "study"
   | "languages";
 
 export type NavigationItem = {
@@ -54,6 +55,7 @@ export function navigationFor(enabled: readonly AppModule[]): NavigationItem[] {
     ...simple("habits", "habits", "/habitos", "Hábitos"),
     ...calendarItem(modules),
     ...simple("notes", "notes", "/notas", "Notas"),
+    ...simple("study", "study", "/estudio", "Estudio"),
     ...simple("languages", "languages", "/idiomas", "Idiomas"),
   ];
 }

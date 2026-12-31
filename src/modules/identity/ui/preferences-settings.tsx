@@ -18,6 +18,7 @@ const MODULE_LABELS: Record<AppModule, string> = {
   calendar_personal: "Calendario personal",
   calendar_work: "Calendario laboral",
   notes: "Notas",
+  study: "Notas de estudio",
   languages: "Idiomas",
 };
 

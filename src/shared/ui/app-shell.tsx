@@ -2,6 +2,7 @@
 
 import {
   CalendarDaysIcon,
+  GraduationCapIcon,
   LanguagesIcon,
   ListChecksIcon,
   type LucideIcon,
@@ -33,6 +34,7 @@ const ICONS: Record<NavigationId, LucideIcon> = {
   habits: ListChecksIcon,
   calendar: CalendarDaysIcon,
   notes: StickyNoteIcon,
+  study: GraduationCapIcon,
   languages: LanguagesIcon,
 };
 
@@ -136,6 +138,7 @@ export function AppShell({
         >
           {destinations.map(({ href, section, label, icon: Icon }) => {
             const current = isCurrentSection(pathname, section);
+            const showsLabel = current || destinations.length <= 5;
             return (
               <li key={href} className="flex justify-center py-2">
                 <Link
@@ -149,7 +152,9 @@ export function AppShell({
                   )}
                 >
                   <Icon className="size-5" aria-hidden />
-                  {label}
+                  <span className={showsLabel ? undefined : "sr-only"}>
+                    {label}
+                  </span>
                 </Link>
               </li>
             );

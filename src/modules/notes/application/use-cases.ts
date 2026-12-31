@@ -10,12 +10,19 @@ import {
   type ImageError,
   validateImage,
 } from "../domain/note-image";
-import type { ImageStore, Note, NoteRepository } from "./ports";
+import {
+  canAddSubject,
+  normalizeSubjectName,
+  type SubjectError,
+} from "../domain/subject";
+import type { ImageStore, Note, NoteRepository, Subject } from "./ports";
 
 export type NoteError =
   | "not_found"
   | "too_many_images"
   | "invalid_size"
+  | "too_many_subjects"
+  | SubjectError
   | NoteContentError
   | ImageError;
 
@@ -166,7 +173,83 @@ export function createNoteUseCases(notes: NoteRepository, store: ImageStore) {
       : null;
   }
 
+  function listSubjects(userId: string): Promise<Subject[]> {
+    return notes.listSubjects(userId);
+  }
+
+  async function getSubject(
+    userId: string,
+    subjectId: string,
+  ): Promise<{ subject: Subject; classes: Note[] } | null> {
+    const subject = await notes.findSubject(userId, subjectId);
+    if (!subject) {
+      return null;
+    }
+    return { subject, classes: await notes.listClasses(userId, subjectId) };
+  }
+
+  async function createSubject(
+    userId: string,
+    name: string,
+  ): Promise<Result<string, NoteError>> {
+    const cleaned = normalizeSubjectName(name);
+    if (!cleaned.ok) {
+      return cleaned;
+    }
+    const existing = await notes.listSubjects(userId);
+    if (!canAddSubject(existing.length)) {
+      return err("too_many_subjects");
+    }
+    return ok(await notes.insertSubject(userId, cleaned.value));
+  }
+
+  async function renameSubject(
+    userId: string,
+    subjectId: string,
+    name: string,
+  ): Promise<Result<void, NoteError>> {
+    const cleaned = normalizeSubjectName(name);
+    if (!cleaned.ok) {
+      return cleaned;
+    }
+    const renamed = await notes.renameSubject(userId, subjectId, cleaned.value);
+    return renamed ? ok() : err("not_found");
+  }
+
+  async function deleteSubject(
+    userId: string,
+    subjectId: string,
+  ): Promise<Result<void, NoteError>> {
+    const keys = await notes.deleteSubject(userId, subjectId);
+    if (!keys) {
+      return err("not_found");
+    }
+    await deleteObjects(keys);
+    return ok();
+  }
+
+  async function createClass(
+    userId: string,
+    subjectId: string,
+    input: NoteContent,
+  ): Promise<Result<string, NoteError>> {
+    const content = normalizeNote(input);
+    if (!content.ok) {
+      return content;
+    }
+    if (!(await notes.findSubject(userId, subjectId))) {
+      return err("not_found");
+    }
+    return ok(await notes.insertNote(userId, content.value, subjectId));
+  }
+
   return {
+    listSubjects,
+    getSubject,
+    createSubject,
+    renameSubject,
+    deleteSubject,
+    createClass,
     listNotes,
     listRecentNotes,
     createNote,

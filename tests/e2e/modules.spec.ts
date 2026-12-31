@@ -13,7 +13,7 @@ function mainMenu(page: Page) {
 
 async function setModule(page: Page, name: string, enabled: boolean) {
   await page.goto("/ajustes");
-  const toggle = page.getByRole("switch", { name });
+  const toggle = page.getByRole("switch", { name, exact: true });
   await expect(toggle).toHaveAttribute("aria-checked", String(!enabled));
   await untilSaved(page, () => toggle.click());
   await expect(toggle).toHaveAttribute("aria-checked", String(enabled));

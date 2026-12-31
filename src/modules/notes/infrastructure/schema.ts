@@ -12,6 +12,22 @@ import {
 import { user } from "@/modules/identity/infrastructure/auth-schema";
 import { auditColumns, primaryId } from "@/shared/db/columns";
 
+export const studySubject = pgTable(
+  "study_subject",
+  {
+    id: primaryId(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    ...auditColumns,
+  },
+  (table) => [
+    index("study_subject_user_idx").on(table.userId),
+    check("study_subject_name_not_blank", sql`length(trim(${table.name})) > 0`),
+  ],
+);
+
 export const note = pgTable(
   "note",
   {
@@ -19,11 +35,17 @@ export const note = pgTable(
     userId: uuid("user_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
+    subjectId: uuid("subject_id").references(() => studySubject.id, {
+      onDelete: "cascade",
+    }),
     title: text("title").notNull().default(""),
     body: text("body").notNull().default(""),
     ...auditColumns,
   },
-  (table) => [index("note_user_idx").on(table.userId, table.updatedAt)],
+  (table) => [
+    index("note_user_idx").on(table.userId, table.updatedAt),
+    index("note_subject_idx").on(table.subjectId, table.createdAt),
+  ],
 );
 
 export const noteImage = pgTable(

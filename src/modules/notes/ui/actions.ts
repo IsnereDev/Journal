@@ -22,6 +22,8 @@ const MESSAGES: Record<NoteError, string> = {
   invalid_image: "Ese archivo no es una imagen válida.",
   image_too_large: "La imagen es demasiado grande.",
   invalid_size: "No se pudo leer el tamaño de la imagen.",
+  invalid_subject_name: "Escribe un nombre de hasta 80 caracteres.",
+  too_many_subjects: "Una cuenta admite hasta 50 materias.",
 };
 
 export type CreateNoteResult =
@@ -40,6 +42,7 @@ const text = z.object({
 function refresh(): void {
   revalidatePath("/notas");
   revalidatePath("/hoy");
+  revalidatePath("/estudio", "layout");
 }
 
 function respond(
@@ -118,4 +121,66 @@ export async function setNoteItemCompletedAction(
       parsed.data.completed,
     ),
   );
+}
+
+export async function createClassAction(
+  subjectId: unknown,
+  input: unknown,
+): Promise<CreateNoteResult> {
+  const user = await requireSecuredUser();
+  const parsed = z
+    .object({ subjectId: id, text })
+    .safeParse({ subjectId, text: input });
+  if (!parsed.success) {
+    return { ok: false, message: INVALID_INPUT };
+  }
+  const result = await notes.createClass(
+    user.id,
+    parsed.data.subjectId,
+    parsed.data.text,
+  );
+  refresh();
+  return result.ok
+    ? { ok: true, id: result.value }
+    : { ok: false, message: MESSAGES[result.error] };
+}
+
+const subjectName = z.string().max(500);
+
+export async function createSubjectAction(
+  name: unknown,
+): Promise<ActionResult> {
+  const user = await requireSecuredUser();
+  const parsed = subjectName.safeParse(name);
+  if (!parsed.success) {
+    return actionError(INVALID_INPUT);
+  }
+  return respond(await notes.createSubject(user.id, parsed.data));
+}
+
+export async function renameSubjectAction(
+  subjectId: unknown,
+  name: unknown,
+): Promise<ActionResult> {
+  const user = await requireSecuredUser();
+  const parsed = z
+    .object({ subjectId: id, name: subjectName })
+    .safeParse({ subjectId, name });
+  if (!parsed.success) {
+    return actionError(INVALID_INPUT);
+  }
+  return respond(
+    await notes.renameSubject(user.id, parsed.data.subjectId, parsed.data.name),
+  );
+}
+
+export async function deleteSubjectAction(
+  subjectId: unknown,
+): Promise<ActionResult> {
+  const user = await requireSecuredUser();
+  const parsed = id.safeParse(subjectId);
+  if (!parsed.success) {
+    return actionError(INVALID_INPUT);
+  }
+  return respond(await notes.deleteSubject(user.id, parsed.data));
 }

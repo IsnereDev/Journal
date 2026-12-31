@@ -20,6 +20,7 @@ const MODULES = [
   "Calendario personal",
   "Calendario laboral",
   "Notas",
+  "Notas de estudio",
   "Idiomas",
 ];
 
@@ -103,7 +104,7 @@ setup("the owner creates the account and protects it", async ({ page }) => {
   await page.getByRole("link", { name: "Ir a Ajustes" }).click();
   await expect(page).toHaveURL(/\/ajustes$/);
   for (const name of MODULES) {
-    const toggle = page.getByRole("switch", { name });
+    const toggle = page.getByRole("switch", { name, exact: true });
     await expect(toggle).toHaveAttribute("aria-checked", "false");
     await untilSaved(page, () => toggle.click());
     await expect(toggle).toHaveAttribute("aria-checked", "true");

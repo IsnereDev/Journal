@@ -21,6 +21,7 @@ describe("the main menu", () => {
       "Hábitos",
       "Calendario",
       "Notas",
+      "Estudio",
       "Idiomas",
     ]);
   });

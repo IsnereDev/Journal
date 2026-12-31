@@ -1,9 +1,14 @@
-import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { Executor } from "@/shared/db/client";
-import type { Note, NoteRepository, StoredImage } from "../application/ports";
+import type {
+  Note,
+  NoteRepository,
+  StoredImage,
+  Subject,
+} from "../application/ports";
 import type { NoteItemContent } from "../domain/note";
 import type { ImageContentType } from "../domain/note-image";
-import { note, noteImage, noteItem } from "./schema";
+import { note, noteImage, noteItem, studySubject } from "./schema";
 
 const noteColumns = {
   id: note.id,
@@ -71,12 +76,84 @@ export function createDrizzleNoteRepository(db: Executor): NoteRepository {
     }
   }
 
+  const ownedSubject = (userId: string, subjectId: string) =>
+    and(eq(studySubject.id, subjectId), eq(studySubject.userId, userId));
+
+  async function subjectsWhere(
+    condition: ReturnType<typeof and>,
+  ): Promise<Subject[]> {
+    return db
+      .select({
+        id: studySubject.id,
+        name: studySubject.name,
+        classCount: count(note.id),
+      })
+      .from(studySubject)
+      .leftJoin(note, eq(note.subjectId, studySubject.id))
+      .where(condition)
+      .groupBy(studySubject.id)
+      .orderBy(asc(studySubject.createdAt), asc(studySubject.id));
+  }
+
   return {
+    async listSubjects(userId) {
+      return subjectsWhere(and(eq(studySubject.userId, userId)));
+    },
+
+    async findSubject(userId, subjectId) {
+      const [found] = await subjectsWhere(ownedSubject(userId, subjectId));
+      return found ?? null;
+    },
+
+    async insertSubject(userId, name) {
+      const [created] = await db
+        .insert(studySubject)
+        .values({ userId, name })
+        .returning({ id: studySubject.id });
+      if (!created) {
+        throw new Error("No se pudo crear la materia");
+      }
+      return created.id;
+    },
+
+    async renameSubject(userId, subjectId, name) {
+      const renamed = await db
+        .update(studySubject)
+        .set({ name })
+        .where(ownedSubject(userId, subjectId))
+        .returning({ id: studySubject.id });
+      return renamed.length > 0;
+    },
+
+    async deleteSubject(userId, subjectId) {
+      const images = await db
+        .select({ storageKey: noteImage.storageKey })
+        .from(noteImage)
+        .innerJoin(note, eq(note.id, noteImage.noteId))
+        .where(and(eq(note.subjectId, subjectId), eq(note.userId, userId)));
+      const deleted = await db
+        .delete(studySubject)
+        .where(ownedSubject(userId, subjectId))
+        .returning({ id: studySubject.id });
+      return deleted.length > 0
+        ? images.map((image) => image.storageKey)
+        : null;
+    },
+
+    async listClasses(userId, subjectId) {
+      const rows = await db
+        .select(noteColumns)
+        .from(note)
+        .where(and(eq(note.userId, userId), eq(note.subjectId, subjectId)))
+        .orderBy(asc(note.createdAt), asc(note.id));
+      return withDetails(rows);
+    },
+
     async listNotes(userId, limit) {
       const newestFirst = db
         .select(noteColumns)
         .from(note)
-        .where(eq(note.userId, userId))
+        .where(and(eq(note.userId, userId), isNull(note.subjectId)))
         .orderBy(desc(note.updatedAt), desc(note.id));
       const rows = await (limit === undefined
         ? newestFirst
@@ -93,11 +170,11 @@ export function createDrizzleNoteRepository(db: Executor): NoteRepository {
       return found ?? null;
     },
 
-    async insertNote(userId, { title, body, items }) {
+    async insertNote(userId, { title, body, items }, subjectId) {
       return db.transaction(async (tx) => {
         const [created] = await tx
           .insert(note)
-          .values({ userId, title, body })
+          .values({ userId, title, body, subjectId: subjectId ?? null })
           .returning({ id: note.id });
         if (!created) {
           throw new Error("No se pudo crear la nota");

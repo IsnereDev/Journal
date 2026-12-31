@@ -3,6 +3,7 @@ export const APP_MODULES = [
   "calendar_personal",
   "calendar_work",
   "notes",
+  "study",
   "languages",
 ] as const;
 export type AppModule = (typeof APP_MODULES)[number];

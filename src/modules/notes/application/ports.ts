@@ -18,6 +18,12 @@ export type Note = Omit<NoteContent, "items"> & {
   readonly updatedAt: Date;
 };
 
+export type Subject = {
+  readonly id: string;
+  readonly name: string;
+  readonly classCount: number;
+};
+
 export type StoredImage = {
   readonly id: string;
   readonly noteId: string;
@@ -34,7 +40,21 @@ export type NewImage = StoredImage & {
 export interface NoteRepository {
   listNotes(userId: string, limit?: number): Promise<Note[]>;
   findNote(userId: string, noteId: string): Promise<Note | null>;
-  insertNote(userId: string, content: NoteContent): Promise<string>;
+  insertNote(
+    userId: string,
+    content: NoteContent,
+    subjectId?: string,
+  ): Promise<string>;
+  listSubjects(userId: string): Promise<Subject[]>;
+  findSubject(userId: string, subjectId: string): Promise<Subject | null>;
+  insertSubject(userId: string, name: string): Promise<string>;
+  renameSubject(
+    userId: string,
+    subjectId: string,
+    name: string,
+  ): Promise<boolean>;
+  deleteSubject(userId: string, subjectId: string): Promise<string[] | null>;
+  listClasses(userId: string, subjectId: string): Promise<Note[]>;
   updateNote(
     userId: string,
     noteId: string,

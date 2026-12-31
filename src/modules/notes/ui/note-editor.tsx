@@ -50,6 +50,7 @@ import {
 } from "../domain/note";
 import { IMAGES_PER_NOTE } from "../domain/note-image";
 import {
+  createClassAction,
   createNoteAction,
   deleteNoteAction,
   removeNoteImageAction,
@@ -111,11 +112,14 @@ function draftItemsOf(note: NoteView | null): DraftItem[] {
 
 function NoteEditor({
   note,
+  subjectId,
   onClose,
 }: {
   note: NoteView | null;
+  subjectId?: string;
   onClose: () => void;
 }) {
+  const noun = subjectId ? "clase" : "nota";
   const router = useRouter();
   const [title, setTitle] = useState(note?.title ?? "");
   const [body, setBody] = useState(note?.body ?? "");
@@ -174,7 +178,7 @@ function NoteEditor({
     event.target.value = "";
     const room = IMAGES_PER_NOTE - imageCount;
     if (files.length > room) {
-      toast.error("Una nota admite hasta 10 imágenes.");
+      toast.error("Se admiten hasta 10 imágenes.");
     }
     const added = files.slice(0, Math.max(0, room)).map((file) => {
       const preview = URL.createObjectURL(file);
@@ -204,7 +208,9 @@ function NoteEditor({
       }
     } else {
       try {
-        const created = await createNoteAction(content);
+        const created = await (subjectId
+          ? createClassAction(subjectId, content)
+          : createNoteAction(content));
         if (!created.ok) {
           toast.error(created.message);
           setSaving(false);
@@ -252,9 +258,9 @@ function NoteEditor({
   return (
     <form onSubmit={save} className="grid gap-5">
       <DialogHeader>
-        <DialogTitle>{note ? "Editar nota" : "Nueva nota"}</DialogTitle>
+        <DialogTitle>{note ? `Editar ${noun}` : `Nueva ${noun}`}</DialogTitle>
         <DialogDescription className="sr-only">
-          Título, texto, lista de tareas e imágenes de la nota.
+          Título, texto, lista de tareas e imágenes de la {noun}.
         </DialogDescription>
       </DialogHeader>
 
@@ -401,7 +407,7 @@ function NoteEditor({
           type="file"
           accept="image/*"
           multiple
-          aria-label="Imágenes de la nota"
+          aria-label={`Imágenes de la ${noun}`}
           className="sr-only"
           onChange={addFiles}
         />
@@ -423,12 +429,12 @@ function NoteEditor({
             <AlertDialogTrigger asChild>
               <Button type="button" variant="ghost" disabled={saving}>
                 <Trash2Icon aria-hidden />
-                Eliminar nota
+                Eliminar {noun}
               </Button>
             </AlertDialogTrigger>
             <AlertDialogContent>
               <AlertDialogHeader>
-                <AlertDialogTitle>¿Eliminar esta nota?</AlertDialogTitle>
+                <AlertDialogTitle>¿Eliminar esta {noun}?</AlertDialogTitle>
                 <AlertDialogDescription>
                   Se borran el texto y todas sus imágenes. No se puede deshacer.
                 </AlertDialogDescription>
@@ -466,9 +472,11 @@ function RemoveImageButton({ onClick }: { onClick: () => void }) {
 
 export function NoteEditorDialog({
   editing,
+  subjectId,
   onClose,
 }: {
   editing: EditingNote;
+  subjectId?: string;
   onClose: () => void;
 }) {
   return (
@@ -478,6 +486,7 @@ export function NoteEditorDialog({
           <NoteEditor
             key={editing === "new" ? "new" : editing.id}
             note={editing === "new" ? null : editing}
+            subjectId={subjectId}
             onClose={onClose}
           />
         ) : null}

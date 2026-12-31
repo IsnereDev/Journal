@@ -41,12 +41,13 @@ describe("turning a module on or off", () => {
 });
 
 describe("known values", () => {
-  it("are the five modules and the two backgrounds", () => {
+  it("are the six modules and the two backgrounds", () => {
     expect(APP_MODULES).toEqual([
       "habits",
       "calendar_personal",
       "calendar_work",
       "notes",
+      "study",
       "languages",
     ]);
     expect(isAppModule("notes")).toBe(true);

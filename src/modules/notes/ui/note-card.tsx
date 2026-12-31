@@ -85,10 +85,12 @@ export function NoteCard({
   note,
   onOpen,
   className,
+  noun = "nota",
 }: {
   note: NoteView;
   onOpen: () => void;
   className?: string;
+  noun?: "nota" | "clase";
 }) {
   const [cover, ...rest] = note.images;
   const hasItems = note.items.length > 0;
@@ -103,7 +105,7 @@ export function NoteCard({
       <button
         type="button"
         onClick={onOpen}
-        aria-label={`Abrir nota ${note.title || "sin título"}`}
+        aria-label={`Abrir ${noun} ${note.title || "sin título"}`}
         className={cn(
           "grid w-full gap-3 rounded-3xl p-4 text-left outline-none transition-transform hover:-translate-y-0.5 focus-visible:ring-[3px] focus-visible:ring-ring/50",
           hasItems && "pb-2",

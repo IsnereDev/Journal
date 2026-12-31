@@ -43,6 +43,13 @@
       "when": 1798755455792,
       "tag": "0005_cuentas_modulos_y_fondo",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798756905591,
+      "tag": "0006_notas_de_estudio",
+      "breakpoints": true
     }
   ]
 }

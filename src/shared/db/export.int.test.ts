@@ -81,6 +81,12 @@ async function fillAccount(userId: string) {
   }
   await languages.completeLesson(userId, lesson.value, today);
 
+  const subjectId = await noteRepository.insertSubject(userId, "Cálculo");
+  await noteRepository.insertNote(
+    userId,
+    { title: "Derivadas", body: "", items: [] },
+    subjectId,
+  );
   const noteId = await noteRepository.insertNote(userId, {
     title: "Ideas",
     body: "Viaje",
@@ -104,7 +110,7 @@ describe("exportUserData", () => {
 
     const data = await exportUserData(db, userId);
 
-    expect(data.formatVersion).toBe(4);
+    expect(data.formatVersion).toBe(5);
     expect(data.habits.habits.map((row) => row.name)).toEqual(["Vitamina"]);
     expect(data.habits.habitActivePeriods).toHaveLength(1);
     expect(data.habits.habitSchedules[0]?.weekdays).toEqual([1, 2, 3]);
@@ -128,7 +134,13 @@ describe("exportUserData", () => {
     expect(data.languages.lessons[0]?.contentHtml).toBe("<p>Hello</p>");
     expect(data.languages.studySessions).toHaveLength(1);
     expect(data.languages.courseHabitLinks).toHaveLength(1);
-    expect(data.notes.notes.map((row) => row.title)).toEqual(["Ideas"]);
+    expect(data.study.subjects.map((row) => row.name)).toEqual(["Cálculo"]);
+    expect(
+      data.notes.notes.map((row) => [row.title, row.subjectId !== null]).sort(),
+    ).toEqual([
+      ["Derivadas", true],
+      ["Ideas", false],
+    ]);
     expect(data.notes.images).toMatchObject([
       { contentType: "image/webp", width: 800, height: 600 },
     ]);
@@ -153,6 +165,7 @@ describe("exportUserData", () => {
     expect(data.languages.courses).toEqual([]);
     expect(data.languages.lessons).toEqual([]);
     expect(data.notes.notes).toEqual([]);
+    expect(data.study.subjects).toEqual([]);
     expect(data.notes.images).toEqual([]);
     expect(data.notes.items).toEqual([]);
   });
