@@ -16,6 +16,8 @@ const MESSAGES: Record<NoteError, string> = {
   not_found: "Esa nota ya no existe.",
   invalid_title: "Escribe un título de hasta 120 caracteres.",
   body_too_long: "El texto es demasiado largo.",
+  invalid_item: "Cada tarea admite hasta 200 caracteres.",
+  too_many_items: "Una nota admite hasta 100 tareas.",
   too_many_images: "Una nota admite hasta 10 imágenes.",
   invalid_image: "Ese archivo no es una imagen válida.",
   image_too_large: "La imagen es demasiado grande.",
@@ -30,12 +32,20 @@ const id = z.uuid();
 const text = z.object({
   title: z.string().max(500),
   body: z.string().max(40_000),
+  items: z
+    .array(z.object({ text: z.string().max(1000), completed: z.boolean() }))
+    .max(500),
 });
+
+function refresh(): void {
+  revalidatePath("/notas");
+  revalidatePath("/hoy");
+}
 
 function respond(
   result: { ok: true } | { ok: false; error: NoteError },
 ): ActionResult {
-  revalidatePath("/notas");
+  refresh();
   return result.ok ? ACTION_OK : actionError(MESSAGES[result.error]);
 }
 
@@ -48,7 +58,7 @@ export async function createNoteAction(
     return { ok: false, message: INVALID_INPUT };
   }
   const result = await notes.createNote(user.id, parsed.data);
-  revalidatePath("/notas");
+  refresh();
   return result.ok
     ? { ok: true, id: result.value }
     : { ok: false, message: MESSAGES[result.error] };
@@ -88,4 +98,24 @@ export async function removeNoteImageAction(
     return actionError(INVALID_INPUT);
   }
   return respond(await notes.removeImage(user.id, parsed.data));
+}
+
+export async function setNoteItemCompletedAction(
+  itemId: unknown,
+  completed: unknown,
+): Promise<ActionResult> {
+  const user = await requireSecuredUser();
+  const parsed = z
+    .object({ itemId: id, completed: z.boolean() })
+    .safeParse({ itemId, completed });
+  if (!parsed.success) {
+    return actionError(INVALID_INPUT);
+  }
+  return respond(
+    await notes.setItemCompleted(
+      user.id,
+      parsed.data.itemId,
+      parsed.data.completed,
+    ),
+  );
 }

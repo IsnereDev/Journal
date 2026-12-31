@@ -10,6 +10,7 @@ import {
 } from "../domain/activity";
 import type { CalendarKind } from "../domain/activity-style";
 import { buildCalendarWeek, type CalendarWeek } from "../domain/calendar-week";
+import { buildDayBoard, type DayBoard } from "../domain/day-board";
 import { activityKey, parseItemKey } from "../domain/item-key";
 import {
   dateOfNthOccurrence,
@@ -20,6 +21,15 @@ import {
   type RecurrenceError,
   toRRule,
 } from "../domain/recurrence";
+import {
+  type ColumnDirection,
+  type ColumnError,
+  canAddColumn,
+  DEFAULT_COLUMN_NAMES,
+  normalizeColumnName,
+  reorderedColumnIds,
+  type WorkColumn,
+} from "../domain/work-column";
 import type { CalendarRepository } from "./ports";
 
 export type CalendarError =
@@ -27,6 +37,9 @@ export type CalendarError =
   | "date_required"
   | "invalid_end"
   | "invalid_subtask"
+  | "too_many_columns"
+  | "last_column"
+  | ColumnError
   | ContentError
   | RecurrenceError;
 
@@ -45,6 +58,7 @@ export type NewActivityInput = {
   readonly date: IsoDate | null;
   readonly subtasks: readonly string[];
   readonly repeat: Repeat | null;
+  readonly columnId?: string | null;
 };
 
 export type EditScope = "this" | "following";
@@ -177,6 +191,7 @@ function buildUseCases(calendar: CalendarRepository) {
       scheduledDate: ref.date,
       seriesId: series.id,
       occurrenceDate: ref.date,
+      columnId: null,
       subtaskTitles: series.subtaskTitles,
     });
     return calendar.findActivity(userId, activityId);
@@ -216,12 +231,17 @@ function buildUseCases(calendar: CalendarRepository) {
     const subtaskTitles = cleanTitles(input.subtasks);
 
     if (!input.repeat) {
+      const columnId = input.columnId ?? null;
+      if (columnId && !(await calendar.findColumn(userId, kind, columnId))) {
+        return err("not_found");
+      }
       await calendar.insertActivity(userId, {
         ...content.value,
         calendar: kind,
         scheduledDate: input.date,
         seriesId: null,
         occurrenceDate: null,
+        columnId,
         subtaskTitles,
       });
       return ok();
@@ -425,6 +445,7 @@ function buildUseCases(calendar: CalendarRepository) {
     readonly kind: CalendarKind;
     readonly content: ActivityContent;
     readonly date: IsoDate | null;
+    readonly columnId: string | null;
     readonly subtaskTitles: readonly string[];
   };
 
@@ -446,6 +467,7 @@ function buildUseCases(calendar: CalendarRepository) {
         kind: activity.calendar,
         content: contentOf(activity),
         date: activity.scheduledDate,
+        columnId: activity.columnId,
         subtaskTitles: activity.subtasks.map((subtask) => subtask.title),
       };
     }
@@ -461,6 +483,7 @@ function buildUseCases(calendar: CalendarRepository) {
       kind: series.calendar,
       content: contentOf(series),
       date: ref.date,
+      columnId: null,
       subtaskTitles: series.subtaskTitles,
     };
   }
@@ -492,6 +515,7 @@ function buildUseCases(calendar: CalendarRepository) {
       scheduledDate: source.date,
       seriesId: null,
       occurrenceDate: null,
+      columnId: source.columnId,
       subtaskTitles: source.subtaskTitles,
     });
     if (source.date) {
@@ -596,7 +620,133 @@ function buildUseCases(calendar: CalendarRepository) {
     return ok();
   }
 
+  async function ensureColumns(
+    userId: string,
+    kind: CalendarKind,
+  ): Promise<WorkColumn[]> {
+    const existing = await calendar.listColumns(userId, kind);
+    if (existing.length > 0) {
+      return existing;
+    }
+    await calendar.lockColumns(userId, kind);
+    const afterLock = await calendar.listColumns(userId, kind);
+    if (afterLock.length > 0) {
+      return afterLock;
+    }
+    for (const [position, name] of DEFAULT_COLUMN_NAMES.entries()) {
+      await calendar.insertColumn(userId, kind, name, position);
+    }
+    return calendar.listColumns(userId, kind);
+  }
+
+  async function createColumn(
+    userId: string,
+    kind: CalendarKind,
+    name: string,
+  ): Promise<Result<void, CalendarError>> {
+    const cleaned = normalizeColumnName(name);
+    if (!cleaned.ok) {
+      return cleaned;
+    }
+    await calendar.lockColumns(userId, kind);
+    const columns = await ensureColumns(userId, kind);
+    if (!canAddColumn(columns.length)) {
+      return err("too_many_columns");
+    }
+    const last = Math.max(...columns.map((column) => column.position));
+    await calendar.insertColumn(userId, kind, cleaned.value, last + 1);
+    return ok();
+  }
+
+  async function renameColumn(
+    userId: string,
+    kind: CalendarKind,
+    columnId: string,
+    name: string,
+  ): Promise<Result<void, CalendarError>> {
+    const cleaned = normalizeColumnName(name);
+    if (!cleaned.ok) {
+      return cleaned;
+    }
+    if (!(await calendar.findColumn(userId, kind, columnId))) {
+      return err("not_found");
+    }
+    await calendar.renameColumn(userId, columnId, cleaned.value);
+    return ok();
+  }
+
+  async function moveColumn(
+    userId: string,
+    kind: CalendarKind,
+    columnId: string,
+    direction: ColumnDirection,
+  ): Promise<Result<void, CalendarError>> {
+    await calendar.lockColumns(userId, kind);
+    const ids = (await calendar.listColumns(userId, kind)).map(
+      (column) => column.id,
+    );
+    if (!ids.includes(columnId)) {
+      return err("not_found");
+    }
+    await calendar.saveColumnPositions(
+      userId,
+      reorderedColumnIds(ids, columnId, direction),
+    );
+    return ok();
+  }
+
+  async function deleteColumn(
+    userId: string,
+    kind: CalendarKind,
+    columnId: string,
+  ): Promise<Result<void, CalendarError>> {
+    await calendar.lockColumns(userId, kind);
+    const ids = (await calendar.listColumns(userId, kind)).map(
+      (column) => column.id,
+    );
+    if (!ids.includes(columnId)) {
+      return err("not_found");
+    }
+    if (ids.length === 1) {
+      return err("last_column");
+    }
+    await calendar.deleteColumn(userId, columnId);
+    await calendar.saveColumnPositions(
+      userId,
+      ids.filter((id) => id !== columnId),
+    );
+    return ok();
+  }
+
+  async function placeInColumn(
+    userId: string,
+    kind: CalendarKind,
+    key: string,
+    target: { readonly columnId: string; readonly date: IsoDate },
+    orderedKeys: readonly string[],
+  ): Promise<Result<void, CalendarError>> {
+    if (!(await calendar.findColumn(userId, kind, target.columnId))) {
+      return err("not_found");
+    }
+    const activity = await materialise(userId, key);
+    if (!activity || activity.calendar !== kind) {
+      return err("not_found");
+    }
+    await calendar.updateActivity(userId, activity.id, {
+      columnId: target.columnId,
+      scheduledDate: target.date,
+    });
+    await reorderDay(userId, target.date, orderedKeys);
+    return ok();
+  }
+
   return {
+    ensureColumns,
+    createColumn,
+    renameColumn,
+    moveColumn,
+    deleteColumn,
+    placeInColumn,
     getWeek,
     getDates,
     getItemDetails,
@@ -627,7 +777,28 @@ export function createCalendarUseCases(calendar: CalendarRepository) {
       );
   }
 
+  const ensureColumns = atomic((scoped) => scoped.ensureColumns);
+
+  async function getDay(
+    userId: string,
+    kind: CalendarKind,
+    date: IsoDate,
+    today: IsoDate,
+  ): Promise<DayBoard> {
+    const columns = await ensureColumns(userId, kind);
+    return buildDayBoard(
+      columns,
+      await useCases.getDates(userId, kind, [date], today),
+    );
+  }
+
   return {
+    getDay,
+    createColumn: atomic((scoped) => scoped.createColumn),
+    renameColumn: atomic((scoped) => scoped.renameColumn),
+    moveColumn: atomic((scoped) => scoped.moveColumn),
+    deleteColumn: atomic((scoped) => scoped.deleteColumn),
+    placeInColumn: atomic((scoped) => scoped.placeInColumn),
     getWeek: useCases.getWeek,
     getDates: useCases.getDates,
     getItemDetails: useCases.getItemDetails,

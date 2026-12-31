@@ -5,7 +5,7 @@ import { habits } from "@/modules/habits";
 import { HabitFormDialog } from "@/modules/habits/ui/habit-form-dialog";
 import { HabitManager } from "@/modules/habits/ui/habit-manager";
 import { HabitWeekBoard } from "@/modules/habits/ui/habit-week-board";
-import { getToday, requireSecuredUser } from "@/modules/identity";
+import { getToday, requireModule } from "@/modules/identity";
 import { addDays, isIsoDate, startOfWeek } from "@/shared/domain/local-date";
 import { Button } from "@/shared/ui/components/button";
 import { weekRangeLabel } from "@/shared/ui/date-format";
@@ -21,7 +21,7 @@ export default async function HabitsPage({
 }: {
   searchParams: Promise<{ semana?: string }>;
 }) {
-  const user = await requireSecuredUser();
+  const user = await requireModule("habits");
   const today = await getToday();
   const { semana } = await searchParams;
   const monday = startOfWeek(semana && isIsoDate(semana) ? semana : today);

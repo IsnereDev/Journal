@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Fraunces, Geist } from "next/font/google";
 import { connection } from "next/server";
 import type { ReactNode } from "react";
-import { getDayPeriod } from "@/modules/identity";
+import { getBackground, getDayPeriod } from "@/modules/identity";
 import { Toaster } from "@/shared/ui/components/sonner";
 import { THEME_COLORS } from "@/shared/ui/theme";
 import { ThemeClock } from "@/shared/ui/theme-clock";
@@ -41,12 +41,16 @@ export default async function RootLayout({
   children: ReactNode;
 }) {
   await connection();
-  const period = await getDayPeriod();
+  const [period, background] = await Promise.all([
+    getDayPeriod(),
+    getBackground(),
+  ]);
 
   return (
     <html
       lang="es"
       data-theme={period}
+      data-background={background}
       suppressHydrationWarning
       className={`${geistSans.variable} ${fraunces.variable} h-full`}
     >

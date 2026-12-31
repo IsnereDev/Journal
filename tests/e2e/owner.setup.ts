@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { expect, test as setup } from "@playwright/test";
+import { untilSaved } from "./support/saved";
 import { totpCode } from "./support/totp";
 
 const AUTH_STATE = "playwright/.auth/owner.json";
@@ -13,6 +14,14 @@ const OWNER = {
   email: "persona@example.test",
   password: randomBytes(24).toString("base64url"),
 };
+
+const MODULES = [
+  "Hábitos",
+  "Calendario personal",
+  "Calendario laboral",
+  "Notas",
+  "Idiomas",
+];
 
 function strongPassword(): string {
   return randomBytes(24).toString("base64url");
@@ -83,6 +92,32 @@ setup("the owner creates the account and protects it", async ({ page }) => {
   await expect(
     page.getByRole("heading", { name: `Hola, ${OWNER.name}` }),
   ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Elige qué quieres usar" }),
+  ).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute(
+    "data-background",
+    "office",
+  );
+
+  await page.getByRole("link", { name: "Ir a Ajustes" }).click();
+  await expect(page).toHaveURL(/\/ajustes$/);
+  for (const name of MODULES) {
+    const toggle = page.getByRole("switch", { name });
+    await expect(toggle).toHaveAttribute("aria-checked", "false");
+    await untilSaved(page, () => toggle.click());
+    await expect(toggle).toHaveAttribute("aria-checked", "true");
+  }
+  await untilSaved(page, () =>
+    page.getByRole("radio", { name: "Loft" }).click(),
+  );
+  await expect(page.locator("html")).toHaveAttribute("data-background", "loft");
+
+  await page.goto("/hoy");
+  await expect(
+    page.getByRole("heading", { name: "Elige qué quieres usar" }),
+  ).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Hábitos" })).toBeVisible();
 
   await page.context().storageState({ path: AUTH_STATE });
 });

@@ -22,10 +22,12 @@ export function SetupForm({
   nextPath,
   setupCodeHeader,
   requiresSetupCode,
+  invitation,
 }: {
   nextPath: string;
   setupCodeHeader: string;
   requiresSetupCode: boolean;
+  invitation?: { readonly header: string; readonly token: string };
 }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
@@ -43,9 +45,9 @@ export function SetupForm({
         password: String(form.get("password") ?? ""),
       },
       {
-        headers: {
-          [setupCodeHeader]: String(form.get("setupCode") ?? "").trim(),
-        },
+        headers: invitation
+          ? { [invitation.header]: invitation.token }
+          : { [setupCodeHeader]: String(form.get("setupCode") ?? "").trim() },
       },
     );
     setPending(false);
@@ -62,13 +64,14 @@ export function SetupForm({
       <CardHeader>
         <CardTitle className="text-xl">Crea tu cuenta</CardTitle>
         <CardDescription>
-          Es la única cuenta de esta aplicación. Después de crearla, el registro
-          queda cerrado.
+          {invitation
+            ? "Te invitaron a Journal. Tus datos son solo tuyos: nadie más los ve."
+            : "Es la primera cuenta de esta aplicación. Las siguientes se crean solo con una invitación tuya."}
         </CardDescription>
       </CardHeader>
       <CardContent>
         <form onSubmit={createOwner} className="grid gap-4">
-          {requiresSetupCode ? (
+          {requiresSetupCode && !invitation ? (
             <div className="grid gap-2">
               <Label htmlFor="setup-code">Código de instalación</Label>
               <Input

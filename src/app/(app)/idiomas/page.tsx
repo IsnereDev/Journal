@@ -2,7 +2,7 @@ import { ArchiveIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { habits } from "@/modules/habits";
-import { getToday, requireSecuredUser } from "@/modules/identity";
+import { getToday, requireModule } from "@/modules/identity";
 import { type Course, languages } from "@/modules/languages";
 import { CoursePanel } from "@/modules/languages/ui/course-panel";
 import { NewCourseForm } from "@/modules/languages/ui/new-course-form";
@@ -59,7 +59,7 @@ export default async function LanguagesPage({
 }: {
   searchParams: Promise<{ curso?: string }>;
 }) {
-  const user = await requireSecuredUser();
+  const user = await requireModule("languages");
   const today = await getToday();
   const { curso } = await searchParams;
 

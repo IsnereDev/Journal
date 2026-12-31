@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { requireSecuredUser } from "@/modules/identity";
+import { requireModule } from "@/modules/identity";
 import { languages } from "@/modules/languages";
 import { LessonViewer } from "@/modules/languages/ui/lesson-viewer";
 import { isUuid } from "@/shared/domain/uuid";
@@ -12,7 +12,7 @@ export default async function LessonPage({
 }: {
   params: Promise<{ lessonId: string }>;
 }) {
-  const user = await requireSecuredUser();
+  const user = await requireModule("languages");
   const { lessonId } = await params;
   const lesson = isUuid(lessonId)
     ? await languages.getLesson(user.id, lessonId)

@@ -62,6 +62,7 @@ async function fillAccount(userId: string) {
     subtasks: ["Frutas"],
     repeat: null,
   });
+  await calendar.getDay(userId, "work", today, today);
   const course = await languages.createCourse(userId, {
     name: "Inglés",
     language: "en",
@@ -83,6 +84,7 @@ async function fillAccount(userId: string) {
   const noteId = await noteRepository.insertNote(userId, {
     title: "Ideas",
     body: "Viaje",
+    items: [{ text: "Pasaporte", completed: true }],
   });
   await noteRepository.insertImage({
     id: crypto.randomUUID(),
@@ -102,7 +104,7 @@ describe("exportUserData", () => {
 
     const data = await exportUserData(db, userId);
 
-    expect(data.formatVersion).toBe(2);
+    expect(data.formatVersion).toBe(4);
     expect(data.habits.habits.map((row) => row.name)).toEqual(["Vitamina"]);
     expect(data.habits.habitActivePeriods).toHaveLength(1);
     expect(data.habits.habitSchedules[0]?.weekdays).toEqual([1, 2, 3]);
@@ -117,6 +119,11 @@ describe("exportUserData", () => {
     expect(data.calendar.activitySubtasks.map((row) => row.title)).toEqual([
       "Frutas",
     ]);
+    expect(data.calendar.columns.map((row) => row.name)).toEqual([
+      "Hacer",
+      "Esperar en T3",
+      "Virtual",
+    ]);
     expect(data.languages.courses.map((row) => row.name)).toEqual(["Inglés"]);
     expect(data.languages.lessons[0]?.contentHtml).toBe("<p>Hello</p>");
     expect(data.languages.studySessions).toHaveLength(1);
@@ -126,6 +133,9 @@ describe("exportUserData", () => {
       { contentType: "image/webp", width: 800, height: 600 },
     ]);
     expect(data.notes.images[0]).not.toHaveProperty("storageKey");
+    expect(data.notes.items).toMatchObject([
+      { text: "Pasaporte", completed: true },
+    ]);
   });
 
   it("never includes another user's data", async () => {
@@ -139,10 +149,12 @@ describe("exportUserData", () => {
     expect(data.habits.habitEntries).toEqual([]);
     expect(data.calendar.series).toEqual([]);
     expect(data.calendar.activities).toEqual([]);
+    expect(data.calendar.columns).toEqual([]);
     expect(data.languages.courses).toEqual([]);
     expect(data.languages.lessons).toEqual([]);
     expect(data.notes.notes).toEqual([]);
     expect(data.notes.images).toEqual([]);
+    expect(data.notes.items).toEqual([]);
   });
 
   it("can be serialised to JSON", async () => {

@@ -41,6 +41,7 @@ export type Activity = ActivityContent & {
   readonly seriesId: string | null;
   readonly occurrenceDate: IsoDate | null;
   readonly cancelled: boolean;
+  readonly columnId: string | null;
   readonly createdAt: string;
   readonly subtasks: readonly Subtask[];
 };

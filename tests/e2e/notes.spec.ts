@@ -88,3 +88,50 @@ test("settings open from the today screen on the phone", async ({
   await page.getByRole("link", { name: "Ajustes" }).click();
   await expect(page).toHaveURL(/\/ajustes$/);
 });
+
+test("a note keeps a task list next to its text", async ({
+  page,
+}, testInfo) => {
+  const title = unique("Mercado", testInfo.project.name);
+
+  await page.goto("/notas");
+  await page.getByRole("button", { name: "Nueva nota" }).click();
+  await editor(page).getByLabel("Título").fill(title);
+  await editor(page).getByLabel("Texto").fill("Para el sábado");
+  const newTask = editor(page).getByRole("textbox", { name: "Nueva tarea" });
+  await newTask.fill("Frutas");
+  await newTask.press("Enter");
+  await newTask.fill("Café");
+  await editor(page).getByRole("button", { name: "Guardar" }).click();
+  await expect(editor(page)).toBeHidden();
+
+  const card = page.getByRole("article").filter({ hasText: title });
+  await expect(card.getByText("Para el sábado")).toBeVisible();
+  const fruit = card.getByRole("checkbox", { name: "Frutas" });
+  const coffee = card.getByRole("checkbox", { name: "Café" });
+  await expect(fruit).toHaveAttribute("aria-checked", "false");
+  await expect(coffee).toBeVisible();
+
+  await fruit.click();
+  await expect(fruit).toHaveAttribute("aria-checked", "true");
+  await expect(editor(page)).toBeHidden();
+  await page.reload();
+  await expect(
+    page
+      .getByRole("article")
+      .filter({ hasText: title })
+      .getByRole("checkbox", { name: "Frutas" }),
+  ).toHaveAttribute("aria-checked", "true");
+});
+
+test("a note can be only a task list", async ({ page }, testInfo) => {
+  const only = unique("Solo tarea", testInfo.project.name);
+
+  await page.goto("/notas");
+  await page.getByRole("button", { name: "Nueva nota" }).click();
+  await editor(page).getByRole("textbox", { name: "Nueva tarea" }).fill(only);
+  await editor(page).getByRole("button", { name: "Guardar" }).click();
+  await expect(editor(page)).toBeHidden();
+
+  await expect(page.getByRole("checkbox", { name: only })).toBeVisible();
+});

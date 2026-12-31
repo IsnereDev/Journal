@@ -83,6 +83,27 @@ export const activitySeriesSubtask = pgTable(
   (table) => [index("activity_series_subtask_series_idx").on(table.seriesId)],
 );
 
+export const activityColumn = pgTable(
+  "activity_column",
+  {
+    id: primaryId(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    calendar: activityCalendar("calendar").notNull(),
+    name: text("name").notNull(),
+    position: integer("position").notNull().default(0),
+    ...auditColumns,
+  },
+  (table) => [
+    index("activity_column_user_idx").on(table.userId, table.calendar),
+    check(
+      "activity_column_name_not_blank",
+      sql`length(trim(${table.name})) > 0`,
+    ),
+  ],
+);
+
 export const activity = pgTable(
   "activity",
   {
@@ -106,6 +127,9 @@ export const activity = pgTable(
     }),
     occurrenceDate: date("occurrence_date", { mode: "string" }),
     cancelled: boolean("cancelled").notNull().default(false),
+    columnId: uuid("column_id").references(() => activityColumn.id, {
+      onDelete: "set null",
+    }),
     ...auditColumns,
   },
   (table) => [

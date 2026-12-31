@@ -24,6 +24,7 @@ export type CalendarItem = {
   readonly isRecurring: boolean;
   readonly seriesId: string | null;
   readonly position: number | null;
+  readonly columnId: string | null;
   readonly createdAt: string;
   readonly subtasks: readonly Subtask[];
 };
@@ -55,6 +56,7 @@ function itemFromActivity(activity: Activity): CalendarItem {
     isRecurring: activity.seriesId !== null,
     seriesId: activity.seriesId,
     position: activity.position,
+    columnId: activity.columnId,
     createdAt: activity.createdAt,
     subtasks: activity.subtasks,
   };
@@ -75,6 +77,7 @@ function itemFromOccurrence(series: Series, date: IsoDate): CalendarItem {
     isRecurring: true,
     seriesId: series.id,
     position: null,
+    columnId: null,
     createdAt: series.createdAt,
     subtasks: series.subtaskTitles.map((title, position) => ({
       title,

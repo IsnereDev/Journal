@@ -3,6 +3,7 @@ import {
   connectTestDatabase,
   createTestUser,
 } from "../../../../tests/integration/database";
+import type { NoteItemContent } from "../domain/note";
 import { IMAGES_PER_NOTE } from "../domain/note-image";
 import { createDrizzleNoteRepository } from "../infrastructure/drizzle-note-repository";
 import type { ImageStore } from "./ports";
@@ -44,8 +45,12 @@ async function unwrap<T>(
   return result.value;
 }
 
-function create(title: string, body = "") {
-  return unwrap(notes.createNote(userId, { title, body }));
+function task(text: string, completed = false) {
+  return { text, completed };
+}
+
+function create(title: string, body = "", items: NoteItemContent[] = []) {
+  return unwrap(notes.createNote(userId, { title, body, items }));
 }
 
 function attach(noteId: string, owner = userId) {
@@ -75,7 +80,11 @@ describe("notes", () => {
   it("list the most recently edited first", async () => {
     const first = await create("Primera");
     const second = await create("Segunda");
-    await notes.updateNote(userId, first, { title: "Primera", body: "Nuevo" });
+    await notes.updateNote(userId, first, {
+      title: "Primera",
+      body: "Nuevo",
+      items: [],
+    });
 
     const ids = (await notes.listNotes(userId)).map((note) => note.id);
 
@@ -86,11 +95,19 @@ describe("notes", () => {
     const noteId = await create("Borrador");
 
     await unwrap(
-      notes.updateNote(userId, noteId, { title: "Final", body: "Texto" }),
+      notes.updateNote(userId, noteId, {
+        title: "Final",
+        body: "Texto",
+        items: [],
+      }),
     );
 
     expect(await notes.listNotes(userId)).toMatchObject([
-      { title: "Final", body: "Texto" },
+      {
+        title: "Final",
+        body: "Texto",
+        items: [],
+      },
     ]);
   });
 
@@ -98,6 +115,7 @@ describe("notes", () => {
     const result = await notes.createNote(userId, {
       title: "a".repeat(121),
       body: "",
+      items: [],
     });
 
     expect(result).toEqual({ ok: false, error: "invalid_title" });
@@ -182,7 +200,7 @@ describe("isolation between users", () => {
     const stranger = await createTestUser(db);
 
     const results = await Promise.all([
-      notes.updateNote(stranger, noteId, { title: "x", body: "x" }),
+      notes.updateNote(stranger, noteId, { title: "x", body: "x", items: [] }),
       notes.deleteNote(stranger, noteId),
       attach(noteId, stranger),
       notes.removeImage(stranger, imageId),
@@ -194,5 +212,117 @@ describe("isolation between users", () => {
     expect(await notes.listNotes(userId)).toMatchObject([
       { title: "Privada", body: "Secreto", images: [{ id: imageId }] },
     ]);
+  });
+});
+
+describe("the task list of a note", () => {
+  it("is kept together with the text, in the written order", async () => {
+    await create("Mercado", "Para el sábado", [
+      task("Frutas"),
+      task("Café", true),
+    ]);
+
+    expect(await notes.listNotes(userId)).toMatchObject([
+      {
+        title: "Mercado",
+        body: "Para el sábado",
+        items: [task("Frutas"), task("Café", true)],
+      },
+    ]);
+  });
+
+  it("is replaced when the note is edited, keeping each mark", async () => {
+    const noteId = await create("Mercado", "", [task("Frutas"), task("Café")]);
+
+    await unwrap(
+      notes.updateNote(userId, noteId, {
+        title: "Mercado",
+        body: "",
+        items: [task("Café", true), task("Pan")],
+      }),
+    );
+
+    const [note] = await notes.listNotes(userId);
+    expect(note?.items).toMatchObject([task("Café", true), task("Pan")]);
+  });
+
+  it("rejects more than 100 tasks", async () => {
+    const result = await notes.createNote(userId, {
+      title: "",
+      body: "",
+      items: Array.from({ length: 101 }, (_, index) => task(`Tarea ${index}`)),
+    });
+
+    expect(result).toEqual({ ok: false, error: "too_many_items" });
+    expect(await notes.listNotes(userId)).toEqual([]);
+  });
+
+  it("marks one task without moving the note", async () => {
+    const older = await create("Mercado", "", [task("Frutas"), task("Café")]);
+    const newer = await create("Ideas");
+    const [, market] = await notes.listNotes(userId);
+    const coffee = market?.items[1]?.id as string;
+
+    await unwrap(notes.setItemCompleted(userId, coffee, true));
+
+    const after = await notes.listNotes(userId);
+    expect(after.map((note) => note.id)).toEqual([newer, older]);
+    expect(after[1]?.items).toMatchObject([task("Frutas"), task("Café", true)]);
+
+    await unwrap(notes.setItemCompleted(userId, coffee, false));
+    expect((await notes.listNotes(userId))[1]?.items[1]?.completed).toBe(false);
+  });
+
+  it("cannot be marked by another user", async () => {
+    await create("Mercado", "", [task("Frutas")]);
+    const [note] = await notes.listNotes(userId);
+    const itemId = note?.items[0]?.id as string;
+    const stranger = await createTestUser(db);
+
+    expect(await notes.setItemCompleted(stranger, itemId, true)).toEqual({
+      ok: false,
+      error: "not_found",
+    });
+    expect((await notes.listNotes(userId))[0]?.items[0]?.completed).toBe(false);
+  });
+
+  it("disappears with its note", async () => {
+    const noteId = await create("Mercado", "", [task("Frutas")]);
+    const [note] = await notes.listNotes(userId);
+    const itemId = note?.items[0]?.id as string;
+
+    await unwrap(notes.deleteNote(userId, noteId));
+
+    expect(await notes.setItemCompleted(userId, itemId, true)).toEqual({
+      ok: false,
+      error: "not_found",
+    });
+  });
+});
+
+describe("the most recent notes", () => {
+  it("are the last ones edited, up to the number asked", async () => {
+    const first = await create("Primera");
+    await create("Segunda");
+    const third = await create("Tercera");
+    const fourth = await create("Cuarta");
+    await unwrap(
+      notes.updateNote(userId, first, {
+        title: "Primera",
+        body: "Editada",
+        items: [],
+      }),
+    );
+
+    const recent = await notes.listRecentNotes(userId, 3);
+
+    expect(recent.map((note) => note.id)).toEqual([first, fourth, third]);
+  });
+
+  it("never include the notes of another user", async () => {
+    await create("Mía");
+    const stranger = await createTestUser(db);
+
+    expect(await notes.listRecentNotes(stranger, 3)).toEqual([]);
   });
 });
