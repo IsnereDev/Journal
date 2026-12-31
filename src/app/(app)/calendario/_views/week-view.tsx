@@ -48,6 +48,17 @@ export async function WeekView({
         week={week}
         toolbar={
           <>
+            {kind === "work" ? (
+              <Button variant="outline" asChild>
+                <Link
+                  href={
+                    isCurrentWeek ? `${base}/dia` : `${base}/dia?dia=${monday}`
+                  }
+                >
+                  Ver día
+                </Link>
+              </Button>
+            ) : null}
             <Button variant="outline" asChild>
               <Link href={`${base}/mes?mes=${monthToOpen}`}>Ver mes</Link>
             </Button>

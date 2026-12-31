@@ -1,4 +1,4 @@
-import type { NoteText } from "../domain/note";
+import type { NoteContent, NoteItemContent } from "../domain/note";
 import type { ImageContentType } from "../domain/note-image";
 
 export type NoteImage = {
@@ -7,8 +7,13 @@ export type NoteImage = {
   readonly height: number;
 };
 
-export type Note = NoteText & {
+export type NoteItem = NoteItemContent & {
   readonly id: string;
+};
+
+export type Note = Omit<NoteContent, "items"> & {
+  readonly id: string;
+  readonly items: readonly NoteItem[];
   readonly images: readonly NoteImage[];
   readonly updatedAt: Date;
 };
@@ -27,10 +32,19 @@ export type NewImage = StoredImage & {
 };
 
 export interface NoteRepository {
-  listNotes(userId: string): Promise<Note[]>;
+  listNotes(userId: string, limit?: number): Promise<Note[]>;
   findNote(userId: string, noteId: string): Promise<Note | null>;
-  insertNote(userId: string, text: NoteText): Promise<string>;
-  updateNote(userId: string, noteId: string, text: NoteText): Promise<boolean>;
+  insertNote(userId: string, content: NoteContent): Promise<string>;
+  updateNote(
+    userId: string,
+    noteId: string,
+    content: NoteContent,
+  ): Promise<boolean>;
+  setItemCompleted(
+    userId: string,
+    itemId: string,
+    completed: boolean,
+  ): Promise<boolean>;
   touchNote(noteId: string): Promise<void>;
   deleteNote(userId: string, noteId: string): Promise<string[] | null>;
   insertImage(image: NewImage): Promise<void>;

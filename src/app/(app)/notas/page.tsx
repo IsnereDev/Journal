@@ -11,10 +11,11 @@ export default async function NotesPage() {
 
   return (
     <NotesBoard
-      notes={list.map(({ id, title, body, images }) => ({
+      notes={list.map(({ id, title, body, items, images }) => ({
         id,
         title,
         body,
+        items,
         images,
       }))}
     />

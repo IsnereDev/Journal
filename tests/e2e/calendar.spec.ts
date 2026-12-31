@@ -257,3 +257,34 @@ test("the month view shows each day's activities and links to its week", async (
   await expect(page).toHaveURL(/\/calendario\?semana=/);
   await expect(card(todayColumn(page), title)).toBeVisible();
 });
+
+test("a card shows that it has a note and opens it with a click", async ({
+  page,
+}, testInfo) => {
+  const withNote = unique("Llamar al banco", testInfo.project.name);
+  const plain = unique("Sin nota", testInfo.project.name);
+  const note = "Preguntar por la tarjeta nueva";
+
+  await page.goto("/calendario");
+  await quickAddToday(page, plain);
+  await openNewActivity(page);
+  await page.getByLabel("Título", { exact: true }).fill(withNote);
+  await page.getByLabel("Fecha", { exact: true }).fill(isoDay());
+  await page.getByLabel("Notas", { exact: true }).fill(note);
+  await page.getByRole("button", { name: "Crear actividad" }).click();
+
+  const noted = card(todayColumn(page), withNote);
+  await expect(noted.getByLabel("Tiene nota")).toBeVisible();
+  await expect(
+    card(todayColumn(page), plain).getByLabel("Tiene nota"),
+  ).toHaveCount(0);
+  await expect(noted.getByText(note)).toHaveCount(0);
+
+  const opener = noted.getByRole("button", { name: withNote, exact: true });
+  await opener.click();
+  await expect(noted.getByText(note)).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+
+  await opener.click();
+  await expect(noted.getByText(note)).toHaveCount(0);
+});

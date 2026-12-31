@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+  boolean,
   check,
   index,
   integer,
@@ -48,5 +49,25 @@ export const noteImage = pgTable(
       "note_image_content_type_valid",
       sql`${table.contentType} in ('image/webp', 'image/jpeg', 'image/png')`,
     ),
+  ],
+);
+
+export const noteItem = pgTable(
+  "note_item",
+  {
+    id: primaryId(),
+    noteId: uuid("note_id")
+      .notNull()
+      .references(() => note.id, { onDelete: "cascade" }),
+    position: integer("position").notNull(),
+    text: text("text").notNull(),
+    completed: boolean("completed").notNull().default(false),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    index("note_item_note_idx").on(table.noteId, table.position),
+    check("note_item_text_not_blank", sql`length(trim(${table.text})) > 0`),
   ],
 );

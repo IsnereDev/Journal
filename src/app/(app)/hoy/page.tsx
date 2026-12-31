@@ -15,12 +15,16 @@ import { TodayHabits } from "@/modules/habits/ui/today-habits";
 import { todayHabitsOf } from "@/modules/habits/ui/today-habits-data";
 import { getToday, requireSecuredUser } from "@/modules/identity";
 import { languages } from "@/modules/languages";
+import { notes } from "@/modules/notes";
+import { RecentNotes } from "@/modules/notes/ui/recent-notes";
 import { Button } from "@/shared/ui/components/button";
 import { longDate } from "@/shared/ui/date-format";
 import { PageHeader } from "@/shared/ui/page-header";
 import { cn } from "@/shared/ui/utils";
 
 export const metadata: Metadata = { title: "Hoy" };
+
+const RECENT_NOTES = 3;
 
 function Panel({
   title,
@@ -95,12 +99,14 @@ export default async function TodayPage() {
   const user = await requireSecuredUser();
   const today = await getToday();
 
-  const [habitWeek, personalWeek, workWeek, courses] = await Promise.all([
-    habits.getWeek(user.id, today, today),
-    calendar.getWeek(user.id, "personal", today, today),
-    calendar.getWeek(user.id, "work", today, today),
-    languages.listCourses(user.id),
-  ]);
+  const [habitWeek, personalWeek, workWeek, courses, recentNotes] =
+    await Promise.all([
+      habits.getWeek(user.id, today, today),
+      calendar.getWeek(user.id, "personal", today, today),
+      calendar.getWeek(user.id, "work", today, today),
+      languages.listCourses(user.id),
+      notes.listRecentNotes(user.id, RECENT_NOTES),
+    ]);
   const activeCourse = courses.find((course) => !course.archived);
   const study = activeCourse
     ? await languages.getDashboard(user.id, activeCourse.id, today)
@@ -150,6 +156,23 @@ export default async function TodayPage() {
           week={workWeek}
           empty="No hay tareas del trabajo para hoy."
         />
+
+        <Panel
+          title="Notas"
+          href="/notas"
+          linkLabel="Ver notas"
+          className="lg:col-span-2"
+        >
+          <RecentNotes
+            notes={recentNotes.map(({ id, title, body, items, images }) => ({
+              id,
+              title,
+              body,
+              items,
+              images,
+            }))}
+          />
+        </Panel>
 
         {study ? (
           <section className="flex flex-wrap items-center justify-between gap-4 rounded-3xl glass p-5 lg:col-span-2">

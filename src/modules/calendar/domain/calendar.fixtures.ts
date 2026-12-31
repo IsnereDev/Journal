@@ -16,6 +16,8 @@ type ActivityOverrides = {
   seriesId?: string | null;
   occurrenceDate?: string | null;
   cancelled?: boolean;
+  columnId?: string | null;
+  notes?: string | null;
   createdAt?: string;
 };
 
@@ -27,7 +29,7 @@ export function anActivity(overrides: ActivityOverrides = {}): Activity {
     title: overrides.title ?? "Arreglarme",
     icon: null,
     color: null,
-    notes: null,
+    notes: overrides.notes ?? null,
     importance: overrides.importance ?? null,
     startTime: overrides.startTime ?? null,
     endTime: null,
@@ -39,6 +41,7 @@ export function anActivity(overrides: ActivityOverrides = {}): Activity {
       ? isoDate(overrides.occurrenceDate)
       : null,
     cancelled: overrides.cancelled ?? false,
+    columnId: overrides.columnId ?? null,
     createdAt: overrides.createdAt ?? "2026-11-01T10:00:00.000Z",
     subtasks: [],
   };

@@ -25,7 +25,7 @@ export const notes = createNoteUseCases(
   imageStore(),
 );
 
-export type { Note, NoteImage } from "./application/ports";
+export type { Note, NoteImage, NoteItem } from "./application/ports";
 export type {
   ImageContent,
   NoteError,
