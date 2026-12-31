@@ -8,6 +8,7 @@ import { haveIBeenPwned, twoFactor } from "better-auth/plugins";
 import { count } from "drizzle-orm";
 import { env } from "@/shared/config/env";
 import { db } from "@/shared/db/client";
+import { accounts } from "./account-service";
 import * as schema from "./auth-schema";
 
 const THIRTY_DAYS = 60 * 60 * 24 * 30;
@@ -16,6 +17,7 @@ const TEN_MINUTES = 60 * 10;
 const SIGN_UP_PATH = "/sign-up/email";
 
 export const SETUP_CODE_HEADER = "x-setup-code";
+export const INVITATION_HEADER = "x-invitation";
 export const CLIENT_IP_HEADER = "x-vercel-forwarded-for";
 
 export async function countUsers(): Promise<number> {
@@ -73,8 +75,13 @@ export const auth = betterAuth({
       if (context.path !== SIGN_UP_PATH) {
         return;
       }
-      const code = context.headers?.get(SETUP_CODE_HEADER) ?? null;
-      if (!matchesSetupCode(code) || (await countUsers()) > 0) {
+      const allowed =
+        (await countUsers()) === 0
+          ? matchesSetupCode(context.headers?.get(SETUP_CODE_HEADER) ?? null)
+          : await accounts.isInvitationPending(
+              context.headers?.get(INVITATION_HEADER) ?? "",
+            );
+      if (!allowed) {
         throw registrationClosed();
       }
     }),
@@ -82,9 +89,19 @@ export const auth = betterAuth({
   databaseHooks: {
     user: {
       create: {
-        before: async () => {
-          if ((await countUsers()) > 0) {
+        before: async (_newUser, context) => {
+          if ((await countUsers()) === 0) {
+            return;
+          }
+          const token = context?.headers?.get(INVITATION_HEADER) ?? "";
+          if (!(await accounts.consumeInvitation(token))) {
             throw registrationClosed();
+          }
+        },
+        after: async (created, context) => {
+          const token = context?.headers?.get(INVITATION_HEADER);
+          if (token) {
+            await accounts.recordInvitationUser(token, created.id);
           }
         },
       },

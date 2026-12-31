@@ -11,11 +11,23 @@ import {
   periodIn,
   todayIn,
 } from "@/shared/domain/local-date";
+import {
+  type AppModule,
+  type Background,
+  type Preferences,
+  SIGNED_OUT_BACKGROUND,
+} from "@/shared/domain/preferences";
+import { accounts } from "./infrastructure/account-service";
 import { auth, countUsers } from "./infrastructure/auth";
 import { userSettings } from "./infrastructure/auth-schema";
 
+export type { PendingInvitation } from "./application/account-ports";
+export type { AccountError } from "./application/account-use-cases";
+export { INVITATION_DAYS } from "./domain/invitation";
+export { accounts } from "./infrastructure/account-service";
 export {
   auth,
+  INVITATION_HEADER,
   isSetupCodeRequired,
   SETUP_CODE_HEADER,
 } from "./infrastructure/auth";
@@ -35,6 +47,7 @@ export type ReportThresholds = {
 export const LOGIN_PATH = "/ingresar";
 export const SETUP_PATH = "/configurar";
 export const SECURE_ACCOUNT_PATH = "/asegurar-cuenta";
+export const INVITATION_PATH = "/invitacion";
 export const HOME_PATH = "/hoy";
 export const TIME_ZONE_COOKIE = "tz";
 
@@ -112,4 +125,25 @@ export async function getReportThresholds(
     .from(userSettings)
     .where(eq(userSettings.userId, userId));
   return row ?? DEFAULT_THRESHOLDS;
+}
+
+export const getPreferences = cache(
+  async (userId: string): Promise<Preferences> =>
+    accounts.getPreferences(userId),
+);
+
+export async function getBackground(): Promise<Background> {
+  const user = await getSessionUser();
+  return user
+    ? (await getPreferences(user.id)).background
+    : SIGNED_OUT_BACKGROUND;
+}
+
+export async function requireModule(module: AppModule): Promise<SessionUser> {
+  const user = await requireSecuredUser();
+  const { modules } = await getPreferences(user.id);
+  if (!modules.includes(module)) {
+    redirect(HOME_PATH);
+  }
+  return user;
 }
